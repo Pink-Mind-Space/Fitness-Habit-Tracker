@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "WebFetch(domain:claude.ai)",
+      "Bash(# Get all shadow ellipse positions to understand how many animals and their positions *)"
+    ]
+  }
+}

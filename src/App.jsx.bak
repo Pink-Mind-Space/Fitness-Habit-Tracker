@@ -1,0 +1,3215 @@
+﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import Papa from "papaparse";
+
+const JOURNAL_SCORE = 1;
+const HABIT_SCORE = 3;
+const CLASS_SCORE = 5;
+const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const HABIT_CATEGORIES = [
+  { id: "mind-breath", label: "Mind & Breath" },
+  { id: "sleep-better", label: "Sleep Better" },
+  { id: "movement", label: "Movement" },
+  { id: "nutrition", label: "Nutrition" },
+  { id: "detox-wellbeing", label: "Detox and Wellbeing" },
+];
+const HABIT_LIBRARY = [
+  {
+    id: "morning-pranayama",
+    title: "Morning Pranayama",
+    category: "mind-breath",
+    unitType: "duration",
+    unit: "Mins",
+    question: "How long would you like to practice?",
+    whyPick:
+      "Ten minutes of pranayama in the morning activates your calm parasympathetic state.",
+    protocol:
+      "Sit comfortably, observe natural breath for 2 minutes, then practice Anulom Vilom.",
+  },
+  {
+    id: "evening-meditation",
+    title: "Evening Meditation",
+    category: "mind-breath",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days a week can you commit?",
+    whyPick:
+      "Brief daily meditation reduces rumination and improves emotional regulation.",
+    protocol:
+      "Practice 10 minutes before bed: notice breath, return attention gently when distracted.",
+  },
+  {
+    id: "breathwork-session",
+    title: "Breathwork Session",
+    category: "mind-breath",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days per week?",
+    whyPick: "Breathwork quickly shifts your body from stress to calm and focus.",
+    protocol:
+      "Choose a goal and technique: 4-7-8 for calm, Kapalabhati for energy, Bhramari for sleep.",
+  },
+  {
+    id: "post-exercise-stillness",
+    title: "Post-Exercise Stillness",
+    category: "mind-breath",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days per week?",
+    whyPick:
+      "The post-class window is ideal for nervous system regulation and emotional integration.",
+    protocol:
+      "Stay still for 5 minutes after class, eyes closed, with slow extended exhales.",
+  },
+  {
+    id: "morning-intention-setting",
+    title: "Morning Intention Setting",
+    category: "mind-breath",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days per week?",
+    whyPick:
+      "Daily intention-setting improves aligned decision making and lowers reactivity.",
+    protocol:
+      "Before phone use, ask: What do I want today to feel like? Write one intention line.",
+  },
+  {
+    id: "daily-journaling",
+    title: "Daily Journaling",
+    category: "mind-breath",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How often would you like to write?",
+    whyPick:
+      "Expressive writing lowers anxiety and supports emotional processing over time.",
+    protocol:
+      "Write at a fixed time; even a short entry counts as successful completion.",
+  },
+  {
+    id: "no-screens-before-bed",
+    title: "No Screens 1 Hour Before Bed",
+    category: "sleep-better",
+    unitType: "duration",
+    unit: "Hrs",
+    question: "How long before bedtime?",
+    whyPick: "Reducing blue light at night helps melatonin and faster sleep onset.",
+    protocol:
+      "Set a nightly screens-off alarm and switch to offline wind-down activities.",
+  },
+  {
+    id: "seven-hours-sleep",
+    title: "7 Hours of Sleep",
+    category: "sleep-better",
+    unitType: "time",
+    unit: "Clock Time",
+    question: "When do you want to go to sleep?",
+    whyPick: "Consistent sleep quantity supports cognition, immunity, and recovery.",
+    protocol:
+      "Use bedtime and wake alarms; optimize room darkness, temperature, and phone distance.",
+  },
+  {
+    id: "fixed-bedtime",
+    title: "Sleep at a fixed time every night",
+    category: "sleep-better",
+    unitType: "time",
+    unit: "Clock Time",
+    question: "What's your target bedtime?",
+    whyPick: "Circadian stability improves energy, hormone rhythm, and sleep depth.",
+    protocol:
+      "Pick one realistic bedtime and begin wind-down 30 minutes earlier every night.",
+  },
+  {
+    id: "no-caffeine-after-2pm",
+    title: "No Caffeine After 2pm",
+    category: "sleep-better",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days per week?",
+    whyPick: "Late caffeine delays sleep pressure and reduces sleep quality.",
+    protocol:
+      "Gradually move your last caffeine earlier until 2pm; replace with herbal drinks.",
+  },
+  {
+    id: "last-meal-before-bed",
+    title: "Last Meal 3 Hours Before Bedtime",
+    category: "sleep-better",
+    unitType: "time",
+    unit: "Clock Time",
+    question: "Target dinner cutoff time?",
+    whyPick: "Earlier dinners improve digestion and nighttime recovery.",
+    protocol:
+      "Set dinner cutoff as bedtime minus 3 hours; shift earlier gradually if needed.",
+  },
+  {
+    id: "wind-down-stretch",
+    title: "Wind-Down Stretch",
+    category: "sleep-better",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days per week?",
+    whyPick: "Gentle night stretching lowers tension, heart rate, and sleep latency.",
+    protocol:
+      "Do a 10-minute dim-light sequence: Child's Pose, Twist, Forward Fold, Savasana.",
+  },
+  {
+    id: "evening-yoga-nidra",
+    title: "Evening Yoga Nidra Class",
+    category: "sleep-better",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days per week?",
+    whyPick: "Yoga Nidra deeply restores the nervous system and supports sleep quality.",
+    protocol:
+      "Book evening class, lie in Savasana, and follow guided body scan and breath cues.",
+  },
+  {
+    id: "one-shvasa-class-daily",
+    title: "Attend One Shvasa Class Daily",
+    category: "movement",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days in a week?",
+    whyPick:
+      "Daily class attendance strengthens movement memory and long-term consistency.",
+    protocol:
+      "Book today's class early and prioritize the most realistic session length.",
+  },
+  {
+    id: "morning-stretch",
+    title: "Morning Stretch",
+    category: "movement",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days in a week?",
+    whyPick: "Morning mobility resets joints and reduces stiffness from overnight stillness.",
+    protocol:
+      "Do a 10-minute sequence: knee hugs, twists, cat-cow, forward fold, full-body reach.",
+  },
+  {
+    id: "daily-step-count",
+    title: "Daily Step Count",
+    category: "movement",
+    unitType: "duration",
+    unit: "Steps",
+    question: "What is your step count?",
+    whyPick: "Consistent walking improves cardiovascular, metabolic, and mental health.",
+    protocol:
+      "Set a realistic step goal and increase gradually while embedding walking into daily routines.",
+  },
+  {
+    id: "morning-surya-namaskar",
+    title: "Morning Surya Namaskar",
+    category: "movement",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days in a week?",
+    whyPick:
+      "Surya Namaskar improves mobility, strength, and cardiovascular readiness.",
+    protocol:
+      "Begin with 3 rounds, then build over time; use guided classes while learning form.",
+  },
+  {
+    id: "strength-training",
+    title: "Strength Training Session",
+    category: "movement",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days in a week?",
+    whyPick:
+      "Resistance training protects muscle mass, metabolism, and glucose regulation.",
+    protocol:
+      "Start with 2 sessions per week and keep rest days between same muscle groups.",
+  },
+  {
+    id: "advanced-asana-attempt",
+    title: "One Advanced Asana Attempt",
+    category: "movement",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days in a week?",
+    whyPick:
+      "Deliberate practice outside comfort zone accelerates pose progression.",
+    protocol:
+      "Spend 5 focused minutes daily on one challenging pose after warm-up.",
+  },
+  {
+    id: "drink-more-water",
+    title: "Drink More Water",
+    category: "nutrition",
+    unitType: "duration",
+    unit: "Liters",
+    question: "How many liters?",
+    whyPick:
+      "Hydration supports energy, digestion, cognition, and cellular recovery.",
+    protocol:
+      "Front-load hydration in the morning and spread remaining intake across structured intervals.",
+  },
+  {
+    id: "no-refined-sugar",
+    title: "No Refined Sugar",
+    category: "nutrition",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days will you avoid sugar?",
+    whyPick:
+      "Reducing refined sugar lowers inflammation, cravings, and blood sugar instability.",
+    protocol:
+      "Audit hidden sugars, remove home triggers, and use whole-food sweet alternatives.",
+  },
+  {
+    id: "no-processed-food",
+    title: "No Packaged or Processed Food",
+    category: "nutrition",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days in a week?",
+    whyPick:
+      "Lowering ultra-processed foods supports heart, gut, and cognitive health.",
+    protocol:
+      "Use a simple ingredient rule and prep staple whole-food meals weekly.",
+  },
+  {
+    id: "homemade-meals",
+    title: "Eat Only Homemade Meals",
+    category: "nutrition",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days in a week?",
+    whyPick:
+      "Home-cooked meals reduce sugar/fat intake and improve nutritional control.",
+    protocol:
+      "Start with one high-risk meal and expand with a simple weekly meal rotation.",
+  },
+  {
+    id: "protein-every-meal",
+    title: "Protein in Every Meal",
+    category: "nutrition",
+    unitType: "duration",
+    unit: "Gram",
+    question: "How many grams per meal?",
+    whyPick:
+      "Protein improves satiety, recovery, and daily energy stability.",
+    protocol:
+      "Include one clear protein source in each meal and track baseline intake first.",
+  },
+  {
+    id: "no-food-after-8pm",
+    title: "No Food After 8pm",
+    category: "nutrition",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days in a week?",
+    whyPick:
+      "Earlier meal timing improves digestion, sleep quality, and metabolic alignment.",
+    protocol:
+      "Move dinner earlier in small steps and define approved late-night fallback options.",
+  },
+  {
+    id: "one-probiotic-daily",
+    title: "One Probiotic Daily",
+    category: "nutrition",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days in a week?",
+    whyPick:
+      "Daily probiotics support gut health, immunity, and mood-related neurotransmitters.",
+    protocol:
+      "Use curd/chaas/kefir with meals consistently; avoid heating probiotic foods.",
+  },
+  {
+    id: "warm-lemon-jeera-water",
+    title: "Warm Lemon or Jeera Water First Thing",
+    category: "detox-wellbeing",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days in a week?",
+    whyPick:
+      "Morning warm hydration supports digestion and steady metabolic activation.",
+    protocol:
+      "Drink warm lemon or jeera water within minutes of waking before other beverages.",
+  },
+  {
+    id: "oil-pulling",
+    title: "Oil Pulling",
+    category: "detox-wellbeing",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days in a week?",
+    whyPick:
+      "Oil pulling supports oral bacteria balance, plaque reduction, and gum health.",
+    protocol:
+      "Swish 1 tbsp sesame/coconut oil for 10 minutes, then spit and rinse.",
+  },
+  {
+    id: "abhyanga",
+    title: "Abhyanga - Self Oil Massage",
+    category: "detox-wellbeing",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days in a week?",
+    whyPick:
+      "Self oil massage deeply nourishes skin, joints, and nervous system calm.",
+    protocol:
+      "Warm suitable oil, massage with upward strokes, rest 10-15 minutes, then shower.",
+  },
+  {
+    id: "morning-sunlight",
+    title: "10 Minutes of Morning Sunlight",
+    category: "detox-wellbeing",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "How many days in a week?",
+    whyPick:
+      "Morning natural light anchors circadian rhythm, energy, and sleep timing.",
+    protocol:
+      "Get outdoor light within 30 minutes of waking for at least 10 minutes.",
+  },
+  {
+    id: "no-smoking",
+    title: "No Smoking",
+    category: "detox-wellbeing",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "Smoke-free days per week?",
+    whyPick:
+      "Quitting smoking quickly improves respiratory, vascular, and recovery outcomes.",
+    protocol:
+      "Prepare trigger replacements, set accountability, and use breathwork during cravings.",
+  },
+  {
+    id: "no-alcohol",
+    title: "No Alcohol",
+    category: "detox-wellbeing",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "Alcohol-free days per week?",
+    whyPick:
+      "Reducing alcohol improves sleep architecture, heart rate recovery, and mood stability.",
+    protocol:
+      "Track alcohol-free days and replace evening/social rituals with structured alternatives.",
+  },
+  {
+    id: "no-caffeine",
+    title: "No Caffeine",
+    category: "detox-wellbeing",
+    unitType: "frequency",
+    unit: "Days per Week",
+    question: "Caffeine-free days per week?",
+    whyPick:
+      "Lowering caffeine dependence stabilizes energy and restores natural sleep pressure.",
+    protocol:
+      "Taper gradually and swap each removed cup with non-caffeinated alternatives.",
+  },
+];
+
+const getDateKey = (date) => {
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, "0");
+  const day = `${date.getDate()}`.padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const getEmptyDayProgress = () => ({
+  habits: 0,
+  classes: 0,
+  journals: 0,
+});
+
+const hashSeed = (value) =>
+  [...value].reduce((accumulator, character) => accumulator + character.charCodeAt(0), 0);
+
+const getTaskDueCount = ({ count, period }, date, seed) => {
+  const safeCount = Math.max(0, Number(count) || 0);
+  if (safeCount === 0) return 0;
+
+  if (period === "day") {
+    return safeCount;
+  }
+
+  if (period === "week") {
+    const slots = 7;
+    const base = Math.floor(safeCount / slots);
+    const remainder = safeCount % slots;
+    if (remainder === 0) return base;
+
+    const start = hashSeed(seed) % slots;
+    const dayPosition = (date.getDay() - start + slots) % slots;
+    return base + (dayPosition < remainder ? 1 : 0);
+  }
+
+  const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  const base = Math.floor(safeCount / daysInMonth);
+  const remainder = safeCount % daysInMonth;
+  if (remainder === 0) return base;
+
+  const monthSeed = `${seed}-${date.getFullYear()}-${date.getMonth()}`;
+  const start = hashSeed(monthSeed) % daysInMonth;
+  const dayPosition = (date.getDate() - 1 - start + daysInMonth) % daysInMonth;
+  return base + (dayPosition < remainder ? 1 : 0);
+};
+
+const slugify = (value) =>
+  value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+const inferUnitType = (unit) => {
+  const normalized = (unit || "").toLowerCase();
+  if (normalized.includes("clock time")) return "time";
+  if (normalized.includes("days per week")) return "frequency";
+  return "duration";
+};
+
+/* â”€â”€ Sidebar constants (outside component for stability) â”€â”€â”€ */
+// #64a002 on #FDA4BA = ~1.8:1 contrast (unreadable).
+// Using #1a3300 (very dark forest green) = ~7.7:1 â€” passes WCAG AAA.
+const SIDEBAR_TEXT = "#1a3300";
+const SIDEBAR_BG   = "#FDA4BA";
+
+const NAV_ICONS = {
+  calendar:  "M8 2v3m8-3v3M3 9h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z",
+  layers:    "M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5",
+  check:     "M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11",
+  book:      "M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z",
+  bookmark:  "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z",
+  tree:      "M12 22V12M12 12C12 7 8 4 4 5c0 4 2.5 7 8 7zM12 12C12 7 16 4 20 5c0 4-2.5 7-8 7z",
+  chart:     "M18 20V10M12 20V4M6 20v-6",
+  users:     "M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 7a4 4 0 100 8 4 4 0 000-8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75",
+  user:      "M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 7a4 4 0 100 8 4 4 0 000-8z",
+  star:      "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+  sliders:   "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
+  logout:    "M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9",
+};
+
+const SIDEBAR_SECTIONS = [
+  [
+    { id: "book-class",  label: "Book a class", path: "#",          icon: "calendar" },
+    { id: "my-classes",  label: "My classes",   path: "/dashboard", icon: "layers"   },
+    { id: "habits",      label: "Habits",        path: "/dashboard", icon: "check"    },
+    { id: "journal",     label: "Journal",       path: "/diary",     icon: "book"     },
+    { id: "bookmarks",   label: "Bookmarks",     path: "#",          icon: "bookmark" },
+  ],
+  [
+    { id: "my-forest",   label: "My forest",    path: "/garden",     icon: "tree"     },
+    { id: "leaderboard", label: "Leaderboard",  path: "/progress",   icon: "chart"    },
+    { id: "my-herd",     label: "My herd",      path: "#",           icon: "users"    },
+    { id: "itinerary",   label: "My plan",      path: "/itinerary",  icon: "layers"   },
+    { id: "journey",     label: "Journey",      path: "/journey",    icon: "calendar" },
+  ],
+  [
+    { id: "account",     label: "My account",   path: "#",          icon: "user"     },
+    { id: "membership",  label: "Membership",   path: "#",          icon: "star"     },
+    { id: "settings",    label: "Settings",     path: "#",          icon: "sliders"  },
+  ],
+  [
+    { id: "logout",      label: "Log out",      path: "#",          icon: "logout"   },
+  ],
+];
+
+function NavIcon({ icon }) {
+  return (
+    <svg
+      width="17" height="17" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor"
+      strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"
+    >
+      <path d={NAV_ICONS[icon]} />
+    </svg>
+  );
+}
+
+/* â”€â”€ Week helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+const getMonday = (d) => {
+  const date = new Date(d);
+  const day = date.getDay();
+  date.setDate(date.getDate() + (day === 0 ? -6 : 1 - day));
+  date.setHours(0, 0, 0, 0);
+  return date;
+};
+
+/* â”€â”€ Dashboard dummy data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+const TEACHERS = [
+  { id: "t1", name: "Ananya Sharma", avatar: "ðŸ§˜â€â™€ï¸", specialty: "Pranayama & Meditation",
+    classes: [
+      { time: "06:30 AM", name: "Morning Pranayama", duration: "45 min", spots: 8 },
+      { time: "07:30 PM", name: "Evening Meditation", duration: "30 min", spots: 12 },
+    ] },
+  { id: "t2", name: "Raj Patel", avatar: "ðŸ§˜â€â™‚ï¸", specialty: "Vinyasa & Hatha",
+    classes: [
+      { time: "08:00 AM", name: "Vinyasa Flow", duration: "60 min", spots: 5 },
+      { time: "05:30 PM", name: "Hatha Yoga", duration: "45 min", spots: 10 },
+    ] },
+  { id: "t3", name: "Meera Singh", avatar: "ðŸŒ¸", specialty: "Yin & Restorative",
+    classes: [
+      { time: "09:00 AM", name: "Yin Yoga", duration: "75 min", spots: 15 },
+      { time: "08:00 PM", name: "Restorative Flow", duration: "60 min", spots: 8 },
+    ] },
+  { id: "t4", name: "Kavita Das", avatar: "ðŸŽµ", specialty: "Sound Healing",
+    classes: [
+      { time: "10:30 AM", name: "Sound Bath Healing", duration: "60 min", spots: 20 },
+    ] },
+];
+
+const CHALLENGES = [
+  { id: "c1", emoji: "ðŸŒ…", title: "7-Day Morning Ritual", duration: "7 days", reward: 100, participants: 234,
+    rules: ["Practice at least 20 min every morning", "Log your session in Journal", "Complete before 9 AM"] },
+  { id: "c2", emoji: "ðŸ”¥", title: "21-Day Consistency", duration: "21 days", reward: 500, participants: 89,
+    rules: ["Complete all planned habits daily", "Attend at least 1 class per day", "Max 1 missed day allowed"] },
+  { id: "c3", emoji: "ðŸŒ¬ï¸", title: "Breath & Balance", duration: "14 days", reward: 200, participants: 156,
+    rules: ["2Ã— daily pranayama sessions", "Minimum 10 minutes each", "Log both morning and evening"] },
+  { id: "c4", emoji: "ðŸ¤«", title: "Silent Sunday", duration: "4 Sundays", reward: 150, participants: 312,
+    rules: ["No screens for 2 hrs after waking", "30 min silent meditation", "Complete a journal entry"] },
+];
+
+const LIBRARY = [
+  { type: "Pranayama", emoji: "ðŸŒ¬ï¸", videos: [
+    { title: "Anulom Vilom for Beginners", duration: "12 min", level: "Beginner" },
+    { title: "Kapalbhati Morning Routine", duration: "15 min", level: "Intermediate" },
+    { title: "Bhramari for Deep Sleep", duration: "10 min", level: "Beginner" },
+    { title: "Nadi Shodhana Mastery", duration: "20 min", level: "Advanced" },
+  ]},
+  { type: "Vinyasa", emoji: "ðŸŒŠ", videos: [
+    { title: "Sun Salutation Flow", duration: "25 min", level: "All levels" },
+    { title: "Core Power Vinyasa", duration: "40 min", level: "Intermediate" },
+    { title: "Gentle Morning Vinyasa", duration: "30 min", level: "Beginner" },
+    { title: "Advanced Arm Balance Flow", duration: "50 min", level: "Advanced" },
+  ]},
+  { type: "Hatha", emoji: "ðŸ§˜", videos: [
+    { title: "Classical Hatha Basics", duration: "35 min", level: "Beginner" },
+    { title: "Standing Poses Sequence", duration: "45 min", level: "Intermediate" },
+    { title: "Hip Opening Hatha", duration: "40 min", level: "All levels" },
+    { title: "Hatha for Flexibility", duration: "50 min", level: "Intermediate" },
+  ]},
+  { type: "Yin Yoga", emoji: "ðŸŒ™", videos: [
+    { title: "Deep Yin for Hips", duration: "60 min", level: "All levels" },
+    { title: "Spine & Back Yin", duration: "45 min", level: "Beginner" },
+    { title: "Evening Wind-Down Yin", duration: "50 min", level: "All levels" },
+    { title: "Yin for Athletes", duration: "55 min", level: "Intermediate" },
+  ]},
+  { type: "Guided Meditation", emoji: "ðŸª·", videos: [
+    { title: "Yoga Nidra for Sleep", duration: "30 min", level: "All levels" },
+    { title: "Body Scan Meditation", duration: "20 min", level: "Beginner" },
+    { title: "Loving Kindness Practice", duration: "15 min", level: "All levels" },
+    { title: "Chakra Meditation Journey", duration: "25 min", level: "Intermediate" },
+  ]},
+  { type: "Sound Healing", emoji: "ðŸŽµ", videos: [
+    { title: "Crystal Bowl Sound Bath", duration: "45 min", level: "All levels" },
+    { title: "Tibetan Singing Bowls", duration: "30 min", level: "All levels" },
+    { title: "Mantra & Chanting Session", duration: "25 min", level: "Beginner" },
+    { title: "Deep Healing Frequencies", duration: "60 min", level: "All levels" },
+  ]},
+];
+
+function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const toastTimeoutRef = useRef(null);
+  const todayDateRef = useRef(new Date());
+  const todayKey = useMemo(() => getDateKey(todayDateRef.current), []);
+  const todayDisplayLabel = useMemo(
+    () =>
+      todayDateRef.current.toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      }),
+    [],
+  );
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [searchExpanded, setSearchExpanded] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeTab, setActiveTab] = useState("teachers");
+  const [joinedChallenges, setJoinedChallenges] = useState(["c2"]);
+  const [selectedDashboardDate, setSelectedDashboardDate] = useState(todayKey);
+  const [dashboardWeekStart, setDashboardWeekStart] = useState(() => getMonday(new Date()));
+  const [loadingPercent, setLoadingPercent] = useState(0);
+  const [loadingExiting, setLoadingExiting] = useState(false);
+  const [onboardingStep, setOnboardingStep] = useState(0);
+  const [selectedCohort, setSelectedCohort] = useState("sporadic");
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [signupStep, setSignupStep] = useState(1);
+  const [signupData, setSignupData] = useState({});
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
+  const [selectedHabitIds, setSelectedHabitIds] = useState([]);
+  const [onboardingHabitConfigs, setOnboardingHabitConfigs] = useState({});
+  const [showOnboardingSuccess, setShowOnboardingSuccess] = useState(false);
+  const [habitLibraryData, setHabitLibraryData] = useState([]);
+  const [habitCategoriesData, setHabitCategoriesData] = useState([]);
+  const [journalEnabled, setJournalEnabled] = useState(true);
+  const [dailyHabits, setDailyHabits] = useState([
+    {
+      id: "morning-pranayama",
+      title: "Morning Pranayama",
+      completions: 0,
+      frequencyCount: 1,
+      frequencyPeriod: "day",
+    },
+    {
+      id: "evening-meditation",
+      title: "Evening Meditation",
+      completions: 0,
+      frequencyCount: 4,
+      frequencyPeriod: "week",
+    },
+    {
+      id: "daily-step-count",
+      title: "Daily Step Count",
+      completions: 0,
+      frequencyCount: 1,
+      frequencyPeriod: "week",
+    },
+  ]);
+  const [dailyHabitCompletionsByDate, setDailyHabitCompletionsByDate] = useState({});
+  const [journalText, setJournalText] = useState("");
+  const [journalEntries, setJournalEntries] = useState([]);
+  const [gemWallet, setGemWallet] = useState(0);
+  const [gemToast, setGemToast] = useState("");
+  const [classPlan, setClassPlan] = useState({ count: 4, period: "week" });
+  const [journalPlan, setJournalPlan] = useState({ count: 1, period: "day" });
+  const [dailyProgressByDate, setDailyProgressByDate] = useState({});
+  const [selectedDateKey, setSelectedDateKey] = useState(todayKey);
+  const [calendarMonth, setCalendarMonth] = useState(
+    () =>
+      new Date(
+        todayDateRef.current.getFullYear(),
+        todayDateRef.current.getMonth(),
+        1,
+      ),
+  );
+  const [classes, setClasses] = useState([
+    { id: "c1", title: "Beginner Flow", frequency: "3x/week", completions: 0 },
+    { id: "c2", title: "Breath & Calm", frequency: "2x/week", completions: 0 },
+    { id: "c3", title: "Evening Reset", frequency: "2x/week", completions: 0 },
+  ]);
+
+  const completedHabitCount = useMemo(
+    () => dailyHabits.reduce((total, habit) => total + habit.completions, 0),
+    [dailyHabits],
+  );
+
+  const completedClassCount = useMemo(
+    () => classes.reduce((total, item) => total + item.completions, 0),
+    [classes],
+  );
+
+  const getTargetsForDate = (date) => ({
+    habits: dailyHabits.reduce(
+      (total, habit) =>
+        total +
+        getTaskDueCount(
+          { count: habit.frequencyCount, period: habit.frequencyPeriod },
+          date,
+          `habit-${habit.id}`,
+        ),
+      0,
+    ),
+    classes: getTaskDueCount(classPlan, date, "classes-plan"),
+    journals: journalEnabled ? getTaskDueCount(journalPlan, date, "journal-plan") : 0,
+  });
+
+  const isCompleteDayForDate = (date, dayProgress) => {
+    const targets = getTargetsForDate(date);
+    return (
+      dayProgress.habits >= targets.habits &&
+      dayProgress.classes >= targets.classes &&
+      dayProgress.journals >= targets.journals
+    );
+  };
+
+  const todaysTargets = useMemo(
+    () => getTargetsForDate(todayDateRef.current),
+    [dailyHabits, classPlan, journalPlan],
+  );
+
+  const dueHabitsToday = useMemo(
+    () =>
+      dailyHabits
+        .map((habit) => ({
+          ...habit,
+          dueToday: getTaskDueCount(
+            { count: habit.frequencyCount, period: habit.frequencyPeriod },
+            todayDateRef.current,
+            `habit-${habit.id}`,
+          ),
+        }))
+        .filter((habit) => habit.dueToday > 0),
+    [dailyHabits],
+  );
+
+  const dueClassesToday = useMemo(
+    () => getTaskDueCount(classPlan, todayDateRef.current, "classes-plan"),
+    [classPlan],
+  );
+
+  const dueJournalsToday = useMemo(
+    () =>
+      journalEnabled
+        ? getTaskDueCount(journalPlan, todayDateRef.current, "journal-plan")
+        : 0,
+    [journalEnabled, journalPlan],
+  );
+
+  const classTasksToday = useMemo(() => {
+    if (dueClassesToday === 0) return [];
+    return Array.from({ length: dueClassesToday }).map((_, index) => ({
+      slotId: `class-slot-${index}`,
+      classItem: classes[index % classes.length],
+    }));
+  }, [classes, dueClassesToday]);
+
+  const todaysProgress = useMemo(
+    () => dailyProgressByDate[todayKey] ?? getEmptyDayProgress(),
+    [dailyProgressByDate, todayKey],
+  );
+
+  const todaysHabitCompletions = useMemo(
+    () => dailyHabitCompletionsByDate[todayKey] ?? {},
+    [dailyHabitCompletionsByDate, todayKey],
+  );
+
+  const selectedDayProgress = useMemo(
+    () => dailyProgressByDate[selectedDateKey] ?? getEmptyDayProgress(),
+    [dailyProgressByDate, selectedDateKey],
+  );
+
+  const selectedDateTargets = useMemo(
+    () => getTargetsForDate(new Date(`${selectedDateKey}T00:00:00`)),
+    [selectedDateKey, dailyHabits, classPlan, journalPlan],
+  );
+
+  const selectedDayConsistency = useMemo(() => {
+    const metCount = [
+      selectedDayProgress.habits >= selectedDateTargets.habits,
+      selectedDayProgress.classes >= selectedDateTargets.classes,
+      selectedDayProgress.journals >= selectedDateTargets.journals,
+    ].filter(Boolean).length;
+    return Math.round((metCount / 3) * 100);
+  }, [selectedDayProgress, selectedDateTargets]);
+
+  const onboardingHabitsByCategory = useMemo(
+    () => habitLibraryData.filter((habit) => selectedCategoryIds.includes(habit.category)),
+    [habitLibraryData, selectedCategoryIds],
+  );
+
+  const selectedOnboardingHabits = useMemo(
+    () => habitLibraryData.filter((habit) => selectedHabitIds.includes(habit.id)),
+    [habitLibraryData, selectedHabitIds],
+  );
+
+  const calendarDays = useMemo(() => {
+    const year = calendarMonth.getFullYear();
+    const monthIndex = calendarMonth.getMonth();
+    const firstDayOffset = new Date(year, monthIndex, 1).getDay();
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    const items = [];
+
+    for (let i = 0; i < firstDayOffset; i += 1) {
+      items.push(null);
+    }
+
+    for (let dayNumber = 1; dayNumber <= daysInMonth; dayNumber += 1) {
+      const dayDate = new Date(year, monthIndex, dayNumber);
+      const dateKey = getDateKey(dayDate);
+      const dayProgress = dailyProgressByDate[dateKey] ?? getEmptyDayProgress();
+
+      items.push({
+        dayNumber,
+        dateKey,
+        dayProgress,
+        isFuture: dayDate > todayDateRef.current,
+      });
+    }
+
+    return items;
+  }, [calendarMonth, dailyProgressByDate]);
+
+  const growthPoints = useMemo(
+    () =>
+      journalEntries.length * JOURNAL_SCORE +
+      completedHabitCount * HABIT_SCORE +
+      completedClassCount * CLASS_SCORE,
+    [completedHabitCount, completedClassCount, journalEntries.length],
+  );
+
+  const completedTaskCount = useMemo(
+    () => journalEntries.length + completedHabitCount + completedClassCount,
+    [completedHabitCount, completedClassCount, journalEntries.length],
+  );
+
+  const growthLevel = useMemo(() => Math.min(growthPoints, 24), [growthPoints]);
+  const leafCount = useMemo(() => Math.min(completedTaskCount, 28), [completedTaskCount]);
+  const growthPhase = useMemo(() => {
+    if (growthLevel >= 15) return 3;
+    if (growthLevel >= 9) return 2;
+    if (growthLevel >= 4) return 1;
+    return 0;
+  }, [growthLevel]);
+
+  const gardenStage = useMemo(() => {
+    if (growthPhase === 3) return "Full Petals";
+    if (growthPhase === 2) return "Petal Budding";
+    if (growthPhase === 1) return "Stem Rising";
+    return "Leaves First";
+  }, [growthPhase]);
+
+  useEffect(
+    () => () => {
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (onboardingStep !== 0) return undefined;
+    let count = 0;
+    const totalSteps = 65;
+    const intervalMs = Math.floor(2500 / totalSteps);
+    const timer = setInterval(() => {
+      count += 1;
+      const raw = count / totalSteps;
+      const eased =
+        raw < 0.5
+          ? 2 * raw * raw
+          : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+      setLoadingPercent(Math.min(Math.round(eased * 100), 100));
+      if (count >= totalSteps) {
+        clearInterval(timer);
+        setLoadingPercent(100);
+        setTimeout(() => {
+          setLoadingExiting(true);
+          setOnboardingStep(1);
+          setTimeout(() => navigate("/dashboard"), 750);
+        }, 400);
+      }
+    }, intervalMs);
+    return () => clearInterval(timer);
+  }, [onboardingStep, navigate]);
+
+  useEffect(() => {
+    if (!showOnboardingSuccess) return undefined;
+
+    const successTimer = setTimeout(() => {
+      setShowOnboardingSuccess(false);
+      navigate("/dashboard");
+    }, 1800);
+
+    return () => clearTimeout(successTimer);
+  }, [showOnboardingSuccess, navigate]);
+
+  useEffect(() => {
+    const loadHabitsFromCsv = async () => {
+      try {
+        const response = await fetch("/Shvasa Habit Tracker - Sheet1.csv");
+        const csvText = await response.text();
+        const parsed = Papa.parse(csvText, { header: true, skipEmptyLines: false });
+
+        let currentCategory = "";
+        const parsedHabits = [];
+        const categoryOrder = [];
+
+        for (const row of parsed.data) {
+          const rawCategory = row.Category?.trim();
+          if (rawCategory) {
+            currentCategory = rawCategory;
+          }
+          if (!currentCategory) continue;
+
+          const title = row.Habit?.trim();
+          if (!title) continue;
+
+          const categoryId = slugify(currentCategory);
+          if (!categoryOrder.find((item) => item.id === categoryId)) {
+            categoryOrder.push({ id: categoryId, label: currentCategory });
+          }
+
+          parsedHabits.push({
+            id: slugify(title),
+            title,
+            category: categoryId,
+            unitType: inferUnitType(row.Unit),
+            unit: row.Unit?.trim() || "",
+            question: row.Question || "",
+            whyPick: row["Why pick?"] || "",
+            protocol: row.Protocol || "",
+          });
+        }
+
+        if (parsedHabits.length > 0) {
+          setHabitLibraryData(parsedHabits);
+          setHabitCategoriesData(categoryOrder);
+        }
+      } catch (_error) {
+        // If CSV isn't available, keep fallback in-code habits.
+      }
+    };
+
+    loadHabitsFromCsv();
+  }, []);
+
+  const ensureHabitConfig = (habit) => {
+    if (habit.unitType === "duration") {
+      return { mode: "duration", durationMinutes: 15, period: "day" };
+    }
+    if (habit.unitType === "time") {
+      return { mode: "time", time: "07:00", period: "day" };
+    }
+    return { mode: "frequency", count: 1, period: "day" };
+  };
+
+  const toggleCategorySelection = (categoryId) => {
+    setSelectedCategoryIds((previous) =>
+      previous.includes(categoryId)
+        ? previous.filter((id) => id !== categoryId)
+        : [...previous, categoryId],
+    );
+  };
+
+  const toggleOnboardingHabit = (habitId) => {
+    const habit = habitLibraryData.find((item) => item.id === habitId);
+    if (!habit) return;
+
+    setSelectedHabitIds((previous) => {
+      if (previous.includes(habitId)) {
+        return previous.filter((id) => id !== habitId);
+      }
+      if (previous.length >= 3) {
+        return previous;
+      }
+      return [...previous, habitId];
+    });
+
+    setOnboardingHabitConfigs((previous) => ({
+      ...previous,
+      [habitId]: previous[habitId] ?? ensureHabitConfig(habit),
+    }));
+  };
+
+  const updateOnboardingHabitConfig = (habitId, field, value) => {
+    setOnboardingHabitConfigs((previous) => ({
+      ...previous,
+      [habitId]: {
+        ...previous[habitId],
+        [field]:
+          field === "count" || field === "durationMinutes"
+            ? Math.max(0, Number(value) || 0)
+            : value,
+      },
+    }));
+  };
+
+  const confirmOnboardingHabits = () => {
+    const nextHabits = selectedOnboardingHabits.map((habit) => {
+      const config = onboardingHabitConfigs[habit.id] ?? ensureHabitConfig(habit);
+
+      if (config.mode === "frequency") {
+        return {
+          id: habit.id,
+          title: habit.title,
+          completions: 0,
+          frequencyCount: Math.max(1, Number(config.count) || 1),
+          frequencyPeriod: config.period || "day",
+          unitType: habit.unitType,
+          unit: habit.unit,
+          question: habit.question,
+          whyPick: habit.whyPick,
+          protocol: habit.protocol,
+        };
+      }
+
+      return {
+        id: habit.id,
+        title: habit.title,
+        completions: 0,
+        frequencyCount: 1,
+        frequencyPeriod: config.period || "day",
+        unitType: habit.unitType,
+        unit: habit.unit,
+        unitValue:
+          config.mode === "duration"
+            ? Math.max(1, Number(config.durationMinutes) || 1)
+            : config.time || "07:00",
+        question: habit.question,
+        whyPick: habit.whyPick,
+        protocol: habit.protocol,
+      };
+    });
+
+    if (nextHabits.length > 0) {
+      setDailyHabits(nextHabits);
+    }
+    setShowOnboardingSuccess(true);
+  };
+
+  const awardGems = (amount) => {
+    setGemWallet((previous) => previous + amount);
+    setGemToast(`+${amount} gems earned`);
+
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+
+    toastTimeoutRef.current = setTimeout(() => {
+      setGemToast("");
+    }, 2000);
+  };
+
+  const recordTaskCompletionForToday = (taskType) => {
+    const dateKey = getDateKey(new Date());
+
+    setDailyProgressByDate((previous) => {
+      const currentDay = previous[dateKey] ?? getEmptyDayProgress();
+
+      return {
+        ...previous,
+        [dateKey]: {
+          ...currentDay,
+          [taskType]: currentDay[taskType] + 1,
+        },
+      };
+    });
+  };
+
+  const updateHabitFrequency = (habitId, field, value) => {
+    setDailyHabits((previous) =>
+      previous.map((habit) => {
+        if (habit.id !== habitId) return habit;
+        if (field === "frequencyCount") {
+          return {
+            ...habit,
+            frequencyCount: Math.max(0, Number(value) || 0),
+          };
+        }
+        return { ...habit, frequencyPeriod: value };
+      }),
+    );
+  };
+
+  const logHabitCompletion = (habitId) => {
+    setDailyHabits((previous) =>
+      previous.map((habit) => {
+        if (habit.id !== habitId) return habit;
+        return { ...habit, completions: habit.completions + 1 };
+      }),
+    );
+    awardGems(HABIT_SCORE);
+    recordTaskCompletionForToday("habits");
+    setDailyHabitCompletionsByDate((previous) => {
+      const currentDay = previous[todayKey] ?? {};
+      return {
+        ...previous,
+        [todayKey]: {
+          ...currentDay,
+          [habitId]: (currentDay[habitId] ?? 0) + 1,
+        },
+      };
+    });
+  };
+
+  const saveJournalEntry = () => {
+    const trimmed = journalText.trim();
+    if (!trimmed) return;
+    setJournalEntries((previous) => [trimmed, ...previous]);
+    setJournalText("");
+    awardGems(JOURNAL_SCORE);
+    recordTaskCompletionForToday("journals");
+  };
+
+  const renderSidebar = () => (
+    <aside
+      className="flex-shrink-0 flex flex-col transition-[width] duration-300"
+      style={{
+        width: sidebarCollapsed ? 64 : 224,
+        background: SIDEBAR_BG,
+        position: "sticky",
+        top: 0,
+        height: "100vh",
+        overflowY: "auto",
+        overflowX: "hidden",
+      }}
+    >
+      {/* Brand header + collapse toggle */}
+      <div
+        className="flex items-center px-4 py-5"
+        style={{ justifyContent: sidebarCollapsed ? "center" : "space-between" }}
+      >
+        {!sidebarCollapsed && (
+          <span
+            className="text-base font-bold tracking-tight select-none"
+            style={{ color: SIDEBAR_TEXT }}
+          >
+            shvasa
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => setSidebarCollapsed((p) => !p)}
+          className="flex items-center justify-center rounded-lg p-1.5 transition hover:bg-black/10"
+          style={{ color: SIDEBAR_TEXT }}
+          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+            {sidebarCollapsed
+              ? <path d="M13 17l5-5-5-5M6 17l5-5-5-5" />
+              : <path d="M11 17l-5-5 5-5M18 17l-5-5 5-5" />}
+          </svg>
+        </button>
+      </div>
+
+      {/* Gem wallet pill */}
+      {!sidebarCollapsed && (
+        <div
+          className="mx-3 mb-3 rounded-2xl px-3 py-2"
+          style={{ background: "rgba(0,0,0,0.10)" }}
+        >
+          <p className="text-xs font-semibold" style={{ color: SIDEBAR_TEXT }}>
+            ðŸ’Ž {gemWallet} gems
+          </p>
+        </div>
+      )}
+
+      {/* Nav sections */}
+      <nav className="flex flex-1 flex-col px-2 pb-6 mt-1 overflow-y-auto">
+        {SIDEBAR_SECTIONS.map((sectionItems, si) => (
+          <div
+            key={si}
+            className={
+              si === SIDEBAR_SECTIONS.length - 1
+                ? "mt-auto pt-4"
+                : si === 0
+                ? ""
+                : "mt-7"
+            }
+          >
+            {sectionItems.map((item) => {
+              const active =
+                item.path !== "#" && location.pathname === item.path;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => item.path !== "#" && navigate(item.path)}
+                  title={sidebarCollapsed ? item.label : undefined}
+                  className={[
+                    "flex w-full items-center rounded-xl py-2.5 my-0.5 text-sm font-medium transition-all",
+                    sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3",
+                    active ? "bg-black/20" : "hover:bg-black/10",
+                  ].join(" ")}
+                  style={{ color: SIDEBAR_TEXT }}
+                >
+                  <span className="flex-shrink-0">
+                    <NavIcon icon={item.icon} />
+                  </span>
+                  {!sidebarCollapsed && (
+                    <span className="truncate">{item.label}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+    </aside>
+  );
+
+  const renderTopNav = () => (
+    <section className="sg-glass-nav rounded-3xl border border-white/20 p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-xs text-violet-200">{todayDisplayLabel}</p>
+          <h1 className="text-2xl font-semibold text-white sm:text-3xl">My Shed</h1>
+        </div>
+      </div>
+    </section>
+  );
+
+  const logClassCompletion = (classId) => {
+    setClasses((previous) =>
+      previous.map((item) => {
+        if (item.id !== classId) return item;
+        return { ...item, completions: item.completions + 1 };
+      }),
+    );
+    awardGems(CLASS_SCORE);
+    recordTaskCompletionForToday("classes");
+  };
+
+  const renderOnboarding = () => (
+    <div
+      className="fixed inset-0 z-50 overflow-hidden"
+      style={{
+        backgroundImage: "url('/forest-bg.svg')",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundColor: "#0A3C28",
+      }}
+    >
+      {/* Pink loading panel â€” slides up from bottom, exits back down */}
+      <div
+        className="absolute inset-0 flex flex-col"
+        style={{
+          backgroundColor: "#FDA4BA",
+          transform: loadingExiting
+            ? "translateY(105%)"
+            : `translateY(${Math.max(0, 100 - loadingPercent)}%)`,
+          transition: loadingExiting
+            ? "transform 0.75s cubic-bezier(0.76, 0, 0.24, 1)"
+            : "none",
+          willChange: "transform",
+        }}
+      >
+        {/* Top bar */}
+        <div className="flex items-center justify-between px-8 pt-8 sm:px-12 sm:pt-10">
+          <span
+            className="font-black uppercase tracking-[0.35em]"
+            style={{ color: "#164840", fontSize: "clamp(11px, 1.2vw, 15px)" }}
+          >
+            shvasa
+          </span>
+          <span
+            className="font-medium tracking-widest"
+            style={{
+              color: "#164840",
+              opacity: 0.5,
+              fontSize: "clamp(10px, 1vw, 13px)",
+            }}
+          >
+            spiritual garden
+          </span>
+        </div>
+
+        {/* Giant counter */}
+        <div className="flex flex-1 flex-col items-center justify-center select-none">
+          <div
+            className="font-black leading-none tabular-nums"
+            style={{
+              fontSize: "clamp(100px, 24vw, 280px)",
+              color: "#164840",
+              letterSpacing: "-0.04em",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {String(loadingPercent).padStart(2, "0")}
+          </div>
+          <div
+            className="mt-2 font-black uppercase"
+            style={{
+              fontSize: "clamp(20px, 4vw, 50px)",
+              color: "#164840",
+              opacity: 0.6,
+              letterSpacing: "0.45em",
+            }}
+          >
+            %
+          </div>
+        </div>
+
+        {/* Bottom tagline */}
+        <div className="flex items-end justify-between px-8 pb-8 sm:px-12 sm:pb-10">
+          <p
+            className="font-semibold uppercase"
+            style={{
+              color: "#164840",
+              opacity: 0.55,
+              letterSpacing: "0.22em",
+              fontSize: "clamp(9px, 0.9vw, 12px)",
+            }}
+          >
+            growing your garden
+          </p>
+          <span style={{ fontSize: "clamp(20px, 2.5vw, 30px)", opacity: 0.65 }}>
+            ðŸŒ¿
+          </span>
+        </div>
+      </div>
+
+      {/* Forest reveal label â€” shows behind pink panel as it lifts */}
+      <div
+        className="absolute bottom-8 left-1/2 -translate-x-1/2 text-center select-none pointer-events-none"
+        style={{ opacity: Math.max(0, (loadingPercent - 80) / 20) }}
+      >
+        <p
+          className="font-semibold uppercase tracking-[0.3em]"
+          style={{ color: "#C8F570", fontSize: "clamp(10px, 1.1vw, 14px)" }}
+        >
+          your sacred space awaits
+        </p>
+      </div>
+    </div>
+  );
+
+  // â”€â”€â”€ legacy onboarding sections kept for reference but unreachable â”€â”€â”€
+  const _renderOnboardingLegacy = () => (
+    <>
+      <section className="sg-card sg-card-primary rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl sm:p-8">
+        <div className="mb-6 flex items-center justify-between">
+          <p className="text-xs uppercase tracking-[0.2em] text-violet-200">
+            Onboarding
+          </p>
+          <p className="text-xs text-slate-300">
+            Step {Math.min(onboardingStep + 1, 4)} of 4
+          </p>
+        </div>
+
+        {onboardingStep === 0 && (
+          <div className="flex min-h-[360px] flex-col items-center justify-center text-center">
+            <div className="relative h-36 w-36">
+              <div className="absolute inset-0 flex items-center justify-center rounded-full border border-white/10 bg-slate-900/60">
+                <span className="text-6xl">ðŸŒ¸</span>
+              </div>
+              <div className="absolute inset-3 animate-pulse rounded-full bg-gradient-to-br from-fuchsia-400/30 via-violet-400/25 to-emerald-300/30 blur-md" />
+            </div>
+            <h1 className="mt-8 text-3xl font-semibold text-white sm:text-4xl">
+              Coloring Your Garden Spirit...
+            </h1>
+            <p className="mt-3 max-w-md text-sm text-slate-300 sm:text-base">
+              Preparing your sacred space and personal rhythm.
+            </p>
+            <div className="mt-6 h-2 w-56 overflow-hidden rounded-full bg-slate-800">
+              <div className="h-full w-full animate-pulse bg-gradient-to-r from-violet-400 via-fuchsia-400 to-emerald-300" />
+            </div>
+          </div>
+        )}
+
+        {onboardingStep === 1 && (
+          <div className="space-y-5">
+            <h1 className="text-2xl font-semibold text-white sm:text-3xl">
+              Pick Your Habit Categories
+            </h1>
+            <p className="text-sm text-slate-300">
+              Choose one or more categories. You will see habits from these categories next.
+            </p>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {habitCategoriesData.map((category) => {
+                const selected = selectedCategoryIds.includes(category.id);
+                return (
+                  <button
+                    key={category.id}
+                    type="button"
+                    onClick={() => toggleCategorySelection(category.id)}
+                    className={`rounded-2xl border p-4 text-left transition ${
+                      selected
+                        ? "border-violet-300/60 bg-violet-400/20 text-violet-100"
+                        : "border-white/10 bg-slate-900/50 text-slate-200 hover:border-violet-300/30"
+                    }`}
+                  >
+                    <p className="text-base font-semibold">{category.label}</p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex justify-between pt-2">
+              <button
+                type="button"
+                onClick={() => setOnboardingStep(0)}
+                className="rounded-xl border border-white/20 bg-slate-900/60 px-4 py-2 text-sm text-slate-100 transition hover:border-violet-300/40"
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                onClick={() => setOnboardingStep(2)}
+                disabled={selectedCategoryIds.length === 0}
+                className="rounded-xl bg-gradient-to-r from-violet-400 to-fuchsia-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
+
+        {onboardingStep === 2 && (
+          <div className="space-y-5">
+            <h1 className="text-2xl font-semibold text-white sm:text-3xl">
+              Select Up To 3 Habits
+            </h1>
+            <p className="text-sm text-slate-300">
+              Choose up to three habits to start. You can unlock additional habits after maintaining consistency for 3 months.
+            </p>
+
+            <div className="flex flex-col gap-3">
+              {onboardingHabitsByCategory.length === 0 && (
+                <p className="rounded-xl border border-white/10 bg-slate-900/50 px-3 py-2 text-sm text-slate-300">
+                  No habits available. Select at least one category first.
+                </p>
+              )}
+              {onboardingHabitsByCategory.map((habit) => {
+                const isSelected = selectedHabitIds.includes(habit.id);
+                return (
+                  <div
+                    key={habit.id}
+                    className={`group rounded-2xl border px-5 py-5 transition-all duration-300 hover:-translate-y-0.5 ${
+                      isSelected
+                        ? "border-violet-300/60 bg-violet-400/15"
+                        : "border-white/10 bg-slate-900/50 hover:border-violet-300/30"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-sm font-semibold text-slate-100">{habit.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => toggleOnboardingHabit(habit.id)}
+                        className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                          isSelected ? "sg-gem-btn-complete" : "sg-gem-btn"
+                        }`}
+                      >
+                        {isSelected ? "âœ“ Selected" : "Select"}
+                      </button>
+                    </div>
+                    <div className="max-h-0 overflow-hidden transition-all duration-300 ease-in-out group-hover:max-h-32">
+                      <p className="mt-3 text-xs font-semibold text-slate-300">Why pick?</p>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-400">{habit.whyPick}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <p className="text-xs text-slate-300">
+              Selected: {selectedHabitIds.length}/3
+            </p>
+
+            <div className="flex justify-between pt-2">
+              <button
+                type="button"
+                onClick={() => setOnboardingStep(1)}
+                className="rounded-xl border border-white/20 bg-slate-900/60 px-4 py-2 text-sm text-slate-100 transition hover:border-violet-300/40"
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                onClick={() => setOnboardingStep(3)}
+                disabled={selectedHabitIds.length === 0}
+                className="rounded-xl bg-gradient-to-r from-violet-400 to-fuchsia-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
+
+        {onboardingStep === 3 && (
+          <div className="space-y-5">
+            <h1 className="text-2xl font-semibold text-white sm:text-3xl">
+              Set Units + Protocol
+            </h1>
+            <p className="text-sm text-slate-300">
+              Configure frequency, duration, or specific time for your selected habits.
+            </p>
+
+            <div className="space-y-3">
+              {selectedOnboardingHabits.map((habit) => {
+                const config =
+                  onboardingHabitConfigs[habit.id] ?? ensureHabitConfig(habit);
+                return (
+                  <div
+                    key={`config-${habit.id}`}
+                    className="rounded-2xl border border-white/10 bg-slate-900/50 p-4"
+                  >
+                    <p className="text-sm font-semibold text-slate-100">{habit.title}</p>
+                    <p className="mt-1 text-xs text-slate-300">{habit.question}</p>
+                    <p className="mt-2 text-xs text-slate-300">{habit.protocol}</p>
+
+                    {config.mode === "frequency" && (
+                      <div className="mt-3 flex items-center gap-2">
+                        <input
+                          type="number"
+                          min="1"
+                          value={config.count ?? 1}
+                          onChange={(event) =>
+                            updateOnboardingHabitConfig(
+                              habit.id,
+                              "count",
+                              event.target.value,
+                            )
+                          }
+                          className="w-20 rounded-lg border border-white/10 bg-slate-900/70 px-2 py-1.5 text-sm text-slate-100 focus:border-violet-300/40 focus:outline-none"
+                        />
+                        <select
+                          value={config.period ?? "day"}
+                          onChange={(event) =>
+                            updateOnboardingHabitConfig(
+                              habit.id,
+                              "period",
+                              event.target.value,
+                            )
+                          }
+                          className="rounded-lg border border-white/10 bg-slate-900/70 px-2 py-1.5 text-sm text-slate-100 focus:border-violet-300/40 focus:outline-none"
+                        >
+                          <option value="day">per day</option>
+                          <option value="week">per week</option>
+                          <option value="month">per month</option>
+                        </select>
+                      </div>
+                    )}
+
+                    {config.mode === "duration" && (
+                      <div className="mt-3 flex items-center gap-2">
+                        <input
+                          type="number"
+                          min="5"
+                          value={config.durationMinutes ?? 15}
+                          onChange={(event) =>
+                            updateOnboardingHabitConfig(
+                              habit.id,
+                              "durationMinutes",
+                              event.target.value,
+                            )
+                          }
+                          className="w-24 rounded-lg border border-white/10 bg-slate-900/70 px-2 py-1.5 text-sm text-slate-100 focus:border-violet-300/40 focus:outline-none"
+                        />
+                        <span className="text-xs text-slate-300">
+                          {habit.unit?.toLowerCase() || "units"}
+                        </span>
+                        <select
+                          value={config.period ?? "day"}
+                          onChange={(event) =>
+                            updateOnboardingHabitConfig(
+                              habit.id,
+                              "period",
+                              event.target.value,
+                            )
+                          }
+                          className="rounded-lg border border-white/10 bg-slate-900/70 px-2 py-1.5 text-sm text-slate-100 focus:border-violet-300/40 focus:outline-none"
+                        >
+                          <option value="day">per day</option>
+                          <option value="week">per week</option>
+                        </select>
+                      </div>
+                    )}
+
+                    {config.mode === "time" && (
+                      <div className="mt-3 flex items-center gap-2">
+                        <input
+                          type="time"
+                          value={config.time ?? "07:00"}
+                          onChange={(event) =>
+                            updateOnboardingHabitConfig(
+                              habit.id,
+                              "time",
+                              event.target.value,
+                            )
+                          }
+                          className="rounded-lg border border-white/10 bg-slate-900/70 px-2 py-1.5 text-sm text-slate-100 focus:border-violet-300/40 focus:outline-none"
+                        />
+                        <select
+                          value={config.period ?? "day"}
+                          onChange={(event) =>
+                            updateOnboardingHabitConfig(
+                              habit.id,
+                              "period",
+                              event.target.value,
+                            )
+                          }
+                          className="rounded-lg border border-white/10 bg-slate-900/70 px-2 py-1.5 text-sm text-slate-100 focus:border-violet-300/40 focus:outline-none"
+                        >
+                          <option value="day">daily</option>
+                          <option value="week">weekly</option>
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex justify-between pt-2">
+              <button
+                type="button"
+                onClick={() => setOnboardingStep(2)}
+                className="rounded-xl border border-white/20 bg-slate-900/60 px-4 py-2 text-sm text-slate-100 transition hover:border-violet-300/40"
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                onClick={confirmOnboardingHabits}
+                className="rounded-xl bg-gradient-to-r from-violet-400 to-fuchsia-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:brightness-110"
+              >
+                Confirm Habits
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {showOnboardingSuccess && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm">
+          <div className="rounded-3xl border border-white/20 bg-white/70 px-8 py-7 text-center backdrop-blur-xl">
+            <div className="mx-auto h-20 w-20 animate-pulse rounded-full bg-emerald-200/60 p-3">
+              <div className="flex h-full w-full items-center justify-center text-5xl">
+                ðŸŒ¸
+              </div>
+            </div>
+            <p className="mt-4 text-lg font-semibold text-slate-900">
+              Garden Setup Complete
+            </p>
+            <p className="mt-1 text-sm text-slate-700">
+              Your habit garden is ready to bloom.
+            </p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+
+  const renderDashboard = () => {
+    const hour = new Date().getHours();
+    const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+
+    const cohortCfg = {
+      ideal: {
+        heroBg: "linear-gradient(135deg, #164840 0%, #2A5C50 100%)",
+        arcColor: "#164840",
+        bannerText: "On track â€” you are hitting your goal. Future weeks scale with you.",
+        heroTitle: "Week 2 of 4 Â· Building rhythm",
+        heroSub: "You attended 3 classes last week. Keep the pattern going.",
+        progress: 38, progressLabel: "5 of 13 steps complete",
+        nextClass: "Hatha Flow", nextTime: "7:00 AM Â· Vikramjeet",
+        doNext: "Book your 3rd class this week", doIcon: "ðŸ§˜",
+        streakWeeks: 3,
+      },
+      sporadic: {
+        heroBg: "linear-gradient(135deg, #4A6A20 0%, #87AC52 100%)",
+        arcColor: "#87AC52",
+        bannerText: "Last week was busy. Week 2 is lighter â€” let's rebuild the rhythm.",
+        heroTitle: "Week 2 of 4 Â· Rebuild (lighter)",
+        heroSub: "You attended 1 class last week. One class this week keeps momentum.",
+        progress: 22, progressLabel: "3 of 12 steps complete",
+        nextClass: "Gentle Flow (30 min)", nextTime: "6:00 PM Â· Ananya",
+        doNext: "Book your class for this week", doIcon: "ðŸŒ±",
+        streakWeeks: 1,
+      },
+      inactive: {
+        heroBg: "linear-gradient(135deg, #7A2E4A 0%, #C46080 100%)",
+        arcColor: "#C46080",
+        bannerText: "No pressure. This week has just one goal: show up once.",
+        heroTitle: "Week 2 Â· One small win",
+        heroSub: "Start small. One class changes everything.",
+        progress: 8, progressLabel: "1 of 2 steps complete",
+        nextClass: "Beginner Yoga (15 min)", nextTime: "Any time Â· Your choice",
+        doNext: "Attend your first class this week", doIcon: "ðŸŒ¸",
+        streakWeeks: 0,
+      },
+    };
+    const cfg = cohortCfg[selectedCohort];
+
+    return (
+      <div className="w-full min-h-screen">
+        {/* â”€â”€ Top Nav â”€â”€ */}
+        <div
+          className="sticky top-0 z-20 flex items-center justify-between gap-4 px-6 py-3 backdrop-blur-xl"
+          style={{ borderBottom: "1px solid rgba(255,255,255,0.1)", background: "rgba(22,72,64,0.82)" }}
+        >
+          <div className="flex shrink-0 items-center gap-2">
+            {searchExpanded ? (
+              <input
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onBlur={() => { setSearchExpanded(false); setSearchQuery(""); }}
+                placeholder="Searchâ€¦"
+                className="w-44 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-sm text-white placeholder:text-white/40 outline-none"
+              />
+            ) : (
+              <button onClick={() => setSearchExpanded(true)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-white/60 hover:text-white hover:bg-white/10 transition">
+                <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" viewBox="0 0 24 24">
+                  <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
+                </svg>
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 rounded-2xl border border-white/10 bg-white/5 px-2 py-1">
+            <button onClick={() => navigate("/garden")}
+              className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium text-white/80 hover:text-white hover:bg-white/10 transition">
+              ðŸŒ³ My Forest
+            </button>
+            <div className="h-4 w-px bg-white/20" />
+            <button className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium text-white/80 hover:text-white hover:bg-white/10 transition">
+              ðŸ„ My Herd
+            </button>
+            <div className="h-4 w-px bg-white/20" />
+            <button className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold transition" style={{ color: "#FDA4BA" }}>
+              ðŸ’Ž {gemWallet}
+            </button>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              onClick={() => navigate("/itinerary")}
+              className="hidden rounded-xl px-4 py-2 text-sm font-semibold transition hover:opacity-90 sm:flex"
+              style={{ background: "#FDA4BA", color: "#164840" }}
+            >
+              My Plan
+            </button>
+            <button
+              onClick={() => navigate("/journey")}
+              className="hidden rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold text-white/70 hover:text-white hover:bg-white/10 transition sm:flex"
+            >
+              Journey
+            </button>
+            <button className="flex h-9 w-9 items-center justify-center rounded-xl text-white/60 hover:text-white hover:bg-white/10 transition">
+              <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" viewBox="0 0 24 24">
+                <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" />
+              </svg>
+            </button>
+            {isLoggedIn ? (
+              <div className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold" style={{ background: "#FDA4BA", color: "#164840" }}>P</div>
+            ) : (
+              <button
+                onClick={() => navigate("/signup")}
+                className="rounded-xl border border-white/25 px-4 py-1.5 text-sm font-semibold text-white hover:bg-white/10 transition"
+              >
+                Log in / Sign up
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="px-6 py-8 lg:px-10">
+          {/* Demo cohort toggle */}
+          <div className="mb-6 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "rgba(255,255,255,0.35)" }}>Demo cohort:</span>
+            {[["ideal", "âœ“ Ideal"], ["sporadic", "âŸ³ Sporadic"], ["inactive", "â—‹ Inactive"]].map(([c, lbl]) => (
+              <button key={c} onClick={() => setSelectedCohort(c)}
+                className="rounded-xl px-4 py-1.5 text-sm font-semibold capitalize transition"
+                style={{
+                  background: selectedCohort === c ? "#FDA4BA" : "rgba(255,255,255,0.07)",
+                  color: selectedCohort === c ? "#164840" : "rgba(255,255,255,0.55)",
+                  border: selectedCohort === c ? "none" : "1px solid rgba(255,255,255,0.1)",
+                }}>
+                {lbl}
+              </button>
+            ))}
+          </div>
+
+          {/* Greeting */}
+          <div className="mb-7 flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-white sm:text-4xl">{greeting}, Priyanka ðŸ‘‹</h1>
+              <p className="mt-1 text-sm" style={{ color: "rgba(255,255,255,0.55)" }}>Day 9 Â· House Agni</p>
+            </div>
+            <div className="shrink-0 rounded-2xl px-4 py-2 text-sm font-semibold" style={{ background: "rgba(253,164,186,0.15)", border: "1px solid rgba(253,164,186,0.25)", color: "#FDA4BA" }}>
+              {cfg.streakWeeks > 0 ? `${cfg.streakWeeks}-wk streak ðŸ”¥` : "Start your streak ðŸŒ±"}
+            </div>
+          </div>
+
+          {/* â”€â”€ TIER 1: Hero itinerary + streak ring â”€â”€ */}
+          <div className="mb-5 grid grid-cols-1 gap-5 lg:grid-cols-5">
+            {/* Hero card */}
+            <div className="lg:col-span-3 rounded-3xl p-6 text-white" style={{ background: cfg.heroBg }}>
+              <div className="mb-4 rounded-xl px-3 py-2 text-xs font-medium" style={{ background: "rgba(255,255,255,0.13)" }}>
+                {cfg.bannerText}
+              </div>
+              <div className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.2em] opacity-70">Your 30-day journey</div>
+              <div className="mb-1 text-xl font-bold">{cfg.heroTitle}</div>
+              <div className="mb-4 text-sm opacity-85">{cfg.heroSub}</div>
+              <div className="mb-1 h-1.5 w-full overflow-hidden rounded-full" style={{ background: "rgba(255,255,255,0.22)" }}>
+                <div className="h-full rounded-full bg-white" style={{ width: `${cfg.progress}%` }} />
+              </div>
+              <div className="mb-5 text-xs opacity-75">{cfg.progressLabel}</div>
+              <div className="flex items-center justify-between rounded-2xl p-4" style={{ background: "rgba(255,255,255,0.13)" }}>
+                <div>
+                  <div className="mb-0.5 text-[10px] font-semibold uppercase tracking-wider opacity-70">Today's step</div>
+                  <div className="text-base font-bold">{cfg.nextClass}</div>
+                  <div className="text-xs opacity-80">{cfg.nextTime}</div>
+                </div>
+                <button className="ml-4 shrink-0 rounded-xl px-4 py-2 text-sm font-bold transition hover:opacity-90" style={{ background: "#FDA4BA", color: "#164840" }}>
+                  Book now
+                </button>
+              </div>
+            </div>
+
+            {/* Right: streak + do-this-next */}
+            <div className="lg:col-span-2 flex flex-col gap-4">
+              <div className="rounded-3xl p-5" style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }}>
+                <div className="flex items-center gap-4">
+                  <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-full" style={{ border: `4px solid ${cfg.arcColor}` }}>
+                    <div className="text-xl font-bold text-white leading-none">{cfg.streakWeeks}</div>
+                    <div className="text-[9px] text-white/50">wks</div>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-semibold text-white mb-1">Weekly streak</div>
+                    <div className="text-xs text-white/50 mb-2">Goal: {selectedCohort === "inactive" ? 1 : selectedCohort === "sporadic" ? 2 : 3} classes/week</div>
+                    <div className="flex items-end gap-1">
+                      {["M","T","W","T","F","S","S"].map((d, i) => (
+                        <div key={i} className="flex flex-col items-center gap-0.5">
+                          <div className="w-4 rounded-sm" style={{
+                            height: i < 2 ? "20px" : i === 2 ? "14px" : "8px",
+                            background: i < 2 ? cfg.arcColor : i === 2 ? `${cfg.arcColor}70` : "rgba(255,255,255,0.12)"
+                          }} />
+                          <span className="text-[8px] text-white/30">{d}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-1 items-center gap-4 rounded-3xl p-5 cursor-pointer" onClick={() => navigate("/itinerary")} style={{ background: "rgba(255,255,255,0.95)", border: `2px solid ${cfg.arcColor}25` }}>
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl" style={{ background: `${cfg.arcColor}18` }}>
+                  {cfg.doIcon}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-wider mb-0.5" style={{ color: cfg.arcColor }}>Do this next</div>
+                  <div className="text-sm font-semibold leading-snug" style={{ color: "#1a2a1a" }}>{cfg.doNext}</div>
+                </div>
+                <span className="text-lg font-bold shrink-0" style={{ color: cfg.arcColor }}>â†’</span>
+              </div>
+            </div>
+          </div>
+
+          {/* â”€â”€ TIER 2: Add-ons + Stats â”€â”€ */}
+          <div className="mb-5 grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="rounded-3xl p-5" style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.08)" }}>
+              <div className="mb-3 text-[10px] font-bold uppercase tracking-widest" style={{ color: "rgba(255,255,255,0.35)" }}>Today's add-ons</div>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { icon: "ðŸŽ¯", name: "Daily quiz", desc: "30 sec Â· earn a wellness point" },
+                  { icon: "ðŸ“¿", name: "Habit tracker", desc: "Log today's practice" },
+                ].map(t => (
+                  <button key={t.name} className="rounded-2xl p-4 text-left transition hover:brightness-110 active:scale-95" style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.07)" }}>
+                    <div className="mb-2 text-2xl">{t.icon}</div>
+                    <div className="text-sm font-semibold text-white">{t.name}</div>
+                    <div className="text-xs" style={{ color: "rgba(255,255,255,0.45)" }}>{t.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-3xl p-5" style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.08)" }}>
+              <div className="mb-3 text-[10px] font-bold uppercase tracking-widest" style={{ color: "rgba(255,255,255,0.35)" }}>Your progress</div>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { num: "#4", label: "House rank", sub: "House Agni" },
+                  { num: "8", label: "Classes this month", sub: "Goal: 12" },
+                  { num: "62", label: "Wellness score", sub: "+5 this week" },
+                  { num: "3", label: "Habits tracked", sub: "Today" },
+                ].map(s => (
+                  <div key={s.label} className="rounded-2xl p-4" style={{ background: "rgba(255,255,255,0.05)" }}>
+                    <div className="text-2xl font-bold text-white">{s.num}</div>
+                    <div className="text-xs font-semibold text-white/70">{s.label}</div>
+                    <div className="text-xs text-white/35">{s.sub}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* â”€â”€ TIER 3: Explore â”€â”€ */}
+          <div className="rounded-3xl p-6" style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.07)" }}>
+            <div className="mb-4 text-[10px] font-bold uppercase tracking-widest" style={{ color: "rgba(255,255,255,0.35)" }}>Explore Shvasa</div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {[
+                { icon: "ðŸ“”", name: "Journal", desc: "Reflect after class", to: "/diary" },
+                { icon: "âŒš", name: "Sync wearable", desc: "Track health insights" },
+                { icon: "ðŸ§‘â€ðŸŽ¨", name: "Your avatar", desc: "Create your profile" },
+                { icon: "ðŸ’—", name: "Wellness score", desc: "See your full report", to: "/progress" },
+                { icon: "ðŸŽ", name: "Refer a friend", desc: "Gift a Seva Pass" },
+                { icon: "ðŸ‘¥", name: "Community", desc: "House Agni feed" },
+                { icon: "â­", name: "Rate experience", desc: "Help us improve" },
+              ].map(t => (
+                <button key={t.name} onClick={() => t.to && navigate(t.to)}
+                  className="rounded-2xl p-4 text-left transition hover:brightness-110 active:scale-95"
+                  style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
+                  <div className="mb-2 text-xl">{t.icon}</div>
+                  <div className="text-sm font-semibold text-white">{t.name}</div>
+                  <div className="text-xs" style={{ color: "rgba(255,255,255,0.35)" }}>{t.desc}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderSignup = () => {
+    const totalSteps = 8;
+    const goals = ["Stress relief","Better sleep","Flexibility","Weight management","Strength building","Mental clarity","Spiritual growth","Energy boost","Better posture","Anxiety management","Back pain relief","Athletic performance"];
+    const conditions = ["None","Lower back pain","Knee issues","Shoulder injury","High blood pressure","Pregnancy","Type 2 diabetes","Anxiety / Depression","Arthritis","Neck pain","Heart condition","Osteoporosis","Sciatica"];
+    const habits = [
+      { id:"morning-pranayama", emoji:"ðŸŒ¬ï¸", title:"Morning Pranayama", desc:"Breathwork to start your day" },
+      { id:"evening-meditation", emoji:"ðŸ§˜", title:"Evening Meditation", desc:"Wind down with mindfulness" },
+      { id:"yoga-nidra", emoji:"ðŸ’¤", title:"Yoga Nidra", desc:"Yogic sleep for deep rest" },
+      { id:"sun-salutations", emoji:"â˜€ï¸", title:"Sun Salutations", desc:"12 poses to energise the body" },
+      { id:"daily-journaling", emoji:"ðŸ“”", title:"Daily Journaling", desc:"Reflect and set intentions" },
+      { id:"breathwork", emoji:"ðŸŒŠ", title:"Conscious Breathwork", desc:"Shift your nervous system" },
+      { id:"gratitude", emoji:"ðŸ™", title:"Gratitude Practice", desc:"Cultivate a positive mindset" },
+      { id:"digital-detox", emoji:"ðŸ“µ", title:"Morning Digital Detox", desc:"Screen-free first 30 min" },
+      { id:"cold-shower", emoji:"ðŸš¿", title:"Cold Shower", desc:"Boost circulation and mood" },
+      { id:"walking-meditation", emoji:"ðŸŒ¿", title:"Walking Meditation", desc:"Mindfulness in movement" },
+      { id:"evening-stretching", emoji:"ðŸŒ™", title:"Evening Stretching", desc:"Prepare your body for sleep" },
+      { id:"savasana", emoji:"âœ¨", title:"Daily Savasana", desc:"5 min of conscious rest" },
+    ];
+
+    const stepTitles = [
+      "Create your account",
+      "Tell us about yourself",
+      "Any health considerations?",
+      "Choose your first habit",
+      "Choose your second habit",
+      "Choose your third habit",
+      "Your schedule",
+      "You're all set ðŸŒ±",
+    ];
+    const stepSubs = [
+      "Join the Shvasa community",
+      "Help us personalise your experience",
+      "We'll make sure every class is safe for you",
+      "Pick a habit to build first",
+      "Add a second practice to your routine",
+      "Complete your habit trio",
+      "When do you want to practice?",
+      "Your journey begins now",
+    ];
+
+    const alreadySelected = [signupData.habit1, signupData.habit2, signupData.habit3].filter(Boolean);
+
+    const renderStepContent = () => {
+      switch (signupStep) {
+        case 1:
+          return (
+            <div className="space-y-3">
+              {[["G", "Continue with Google"], ["ðŸŽ", "Continue with Apple"]].map(([ic, lbl]) => (
+                <button key={lbl} className="flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-sm font-medium transition hover:bg-gray-50" style={{ borderColor: "#E5E7EB", color: "#374151" }}>
+                  <span className="text-base">{ic}</span> {lbl}
+                </button>
+              ))}
+              <div className="flex items-center gap-3 py-1">
+                <div className="h-px flex-1 bg-gray-200" />
+                <span className="text-xs text-gray-400">or</span>
+                <div className="h-px flex-1 bg-gray-200" />
+              </div>
+              <input type="email" placeholder="Email address" className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#164840] transition" />
+              <input type="tel" placeholder="Phone number (optional)" className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#164840] transition" />
+              <input type="password" placeholder="Create a password" className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#164840] transition" />
+            </div>
+          );
+        case 2:
+          return (
+            <div className="space-y-4">
+              <input type="text" placeholder="Your name" className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#164840] transition" />
+              <input type="number" placeholder="Your age" min="10" max="100" className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#164840] transition" />
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Goals (pick all that apply)</p>
+                <div className="flex flex-wrap gap-2">
+                  {goals.map(g => (
+                    <button key={g} onClick={() => {
+                      const cur = signupData.goals ?? [];
+                      setSignupData(d => ({ ...d, goals: cur.includes(g) ? cur.filter(x => x !== g) : [...cur, g] }));
+                    }} className="rounded-full px-3 py-1.5 text-xs font-medium transition" style={{
+                      background: (signupData.goals ?? []).includes(g) ? "#164840" : "#F3F4F6",
+                      color: (signupData.goals ?? []).includes(g) ? "white" : "#374151",
+                    }}>{g}</button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        case 3:
+          return (
+            <div>
+              <p className="mb-3 text-xs text-gray-500">Select any that apply. We'll adapt class recommendations accordingly.</p>
+              <div className="flex flex-wrap gap-2">
+                {conditions.map(c => (
+                  <button key={c} onClick={() => {
+                    const cur = signupData.conditions ?? [];
+                    setSignupData(d => ({ ...d, conditions: cur.includes(c) ? cur.filter(x => x !== c) : [...cur, c] }));
+                  }} className="rounded-full px-3 py-1.5 text-xs font-medium transition" style={{
+                    background: (signupData.conditions ?? []).includes(c) ? "#164840" : "#F3F4F6",
+                    color: (signupData.conditions ?? []).includes(c) ? "white" : "#374151",
+                  }}>{c}</button>
+                ))}
+              </div>
+            </div>
+          );
+        case 4:
+        case 5:
+        case 6: {
+          const habitKey = signupStep === 4 ? "habit1" : signupStep === 5 ? "habit2" : "habit3";
+          const available = habits.filter(h => !alreadySelected.includes(h.id) || signupData[habitKey] === h.id);
+          return (
+            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+              {available.map(h => (
+                <button key={h.id} onClick={() => setSignupData(d => ({ ...d, [habitKey]: d[habitKey] === h.id ? undefined : h.id }))}
+                  className="flex w-full items-center gap-3 rounded-xl border p-3 text-left transition" style={{
+                    borderColor: signupData[habitKey] === h.id ? "#164840" : "#E5E7EB",
+                    background: signupData[habitKey] === h.id ? "#EAF5EE" : "white",
+                  }}>
+                  <span className="text-2xl">{h.emoji}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-semibold" style={{ color: "#1a1a1a" }}>{h.title}</div>
+                    <div className="text-xs text-gray-400">{h.desc}</div>
+                  </div>
+                  {signupData[habitKey] === h.id && <span className="shrink-0 text-sm font-bold" style={{ color: "#164840" }}>âœ“</span>}
+                </button>
+              ))}
+            </div>
+          );
+        }
+        case 7:
+          return (
+            <div className="space-y-5">
+              {[["primaryPeriod", "primaryTime", "07:00", "Primary time slot"], ["altPeriod", "altTime", "18:00", "Alternative time slot"]].map(([periodKey, timeKey, defaultTime, label]) => (
+                <div key={label}>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">{label}</p>
+                  <div className="mb-2.5 grid grid-cols-3 gap-2">
+                    {["Morning", "Afternoon", "Evening"].map(t => (
+                      <button key={`${periodKey}-${t}`} onClick={() => setSignupData(d => ({ ...d, [periodKey]: t }))}
+                        className="rounded-xl py-2.5 text-sm font-medium transition" style={{
+                          background: signupData[periodKey] === t ? "#164840" : "#F3F4F6",
+                          color: signupData[periodKey] === t ? "white" : "#374151",
+                        }}>
+                        {t === "Morning" ? "ðŸŒ…" : t === "Afternoon" ? "â˜€ï¸" : "ðŸŒ™"} {t}
+                      </button>
+                    ))}
+                  </div>
+                  <input type="time" defaultValue={defaultTime} className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#164840] transition"
+                    onChange={e => setSignupData(d => ({ ...d, [timeKey]: e.target.value }))} />
+                </div>
+              ))}
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Weekly class goal</p>
+                <div className="grid grid-cols-4 gap-2">
+                  {[1, 2, 3, "4+"].map(n => (
+                    <button key={n} onClick={() => setSignupData(d => ({ ...d, weeklyGoal: n }))}
+                      className="rounded-xl py-3 text-sm font-semibold transition" style={{
+                        background: signupData.weeklyGoal === n ? "#164840" : "#F3F4F6",
+                        color: signupData.weeklyGoal === n ? "white" : "#374151",
+                      }}>{n}</button>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-gray-400">classes per week â€” your streak tracks against this</p>
+              </div>
+            </div>
+          );
+        case 8: {
+          const selectedHabits = [signupData.habit1, signupData.habit2, signupData.habit3].map(id => habits.find(h => h.id === id));
+          return (
+            <div className="py-4 text-center">
+              <div className="mb-4 text-6xl">ðŸŒ±</div>
+              <h3 className="mb-2 text-xl font-bold" style={{ color: "#164840" }}>Your garden is ready</h3>
+              <p className="mb-6 text-sm text-gray-500">Your first class, {signupData.weeklyGoal ?? 2} classes/week goal, and 3 habits are set. Let's grow.</p>
+              <div className="mb-6 space-y-2">
+                {selectedHabits.map((h, i) => (
+                  <div key={i} className="flex items-center gap-2 rounded-xl bg-gray-50 px-4 py-2.5 text-sm" style={{ color: "#164840" }}>
+                    <span>{h?.emoji ?? "ðŸŒ¿"}</span>
+                    <span className="font-medium">{h?.title ?? `Habit ${i + 1} not selected`}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        }
+        default:
+          return null;
+      }
+    };
+
+    return (
+      <div className="w-full min-h-screen flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md">
+          <button onClick={() => signupStep > 1 ? setSignupStep(s => s - 1) : navigate("/dashboard")}
+            className="mb-5 flex items-center gap-1.5 text-sm font-medium text-white/60 hover:text-white transition">
+            â† {signupStep > 1 ? "Back" : "Back to site"}
+          </button>
+          <div className="rounded-3xl p-8" style={{ background: "rgba(255,255,255,0.95)", backdropFilter: "blur(20px)" }}>
+            <div className="mb-5 flex gap-1">
+              {Array.from({ length: totalSteps }, (_, i) => (
+                <div key={i} className="h-1 flex-1 rounded-full transition-all" style={{ background: i < signupStep ? "#164840" : "#E5E7EB" }} />
+              ))}
+            </div>
+            <div className="mb-1 text-[10px] font-bold uppercase tracking-widest" style={{ color: "rgba(22,72,64,0.45)" }}>
+              Step {signupStep} of {totalSteps}
+            </div>
+            <h2 className="mb-1 text-xl font-bold" style={{ color: "#164840" }}>{stepTitles[signupStep - 1]}</h2>
+            <p className="mb-6 text-sm text-gray-400">{stepSubs[signupStep - 1]}</p>
+            {renderStepContent()}
+            <button
+              onClick={() => {
+                if (signupStep < totalSteps) setSignupStep(s => s + 1);
+                else { setIsLoggedIn(true); navigate("/dashboard"); }
+              }}
+              className="mt-6 w-full rounded-xl py-3 text-sm font-bold text-white transition hover:opacity-90"
+              style={{ background: "#164840" }}
+            >
+              {signupStep === totalSteps ? "Start my journey ðŸŒ±" : signupStep === 7 ? "Set my schedule â†’" : "Continue â†’"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderItinerary = () => {
+    const itCfg = {
+      ideal: {
+        banner: "On track â€” you are hitting your goal. Future weeks scale with you.",
+        bannerBg: "#EAF5EE", bannerColor: "#0F4A30",
+        arcColor: "#164840",
+        steps: 9,
+        weekTheme: ["Foundation", "Building rhythm", "Deepening", "Your first month"],
+        weekStatus: ["done", "current", "locked", "locked"],
+        currentWeekSteps: [
+          { day: "Mon", title: "Morning Hatha Flow", tag: "class", done: true },
+          { day: "Wed", title: "Sync your wearable", tag: "product", done: true },
+          { day: "Fri", title: "Vinyasa with Vikramjeet", tag: "class", today: true },
+          { day: "Sun", title: "Restorative + journal entry", tag: "product", done: false },
+        ],
+        lockedPreviews: {
+          2: "3 classes + daily quiz streak + create your avatar. Future weeks scale with you.",
+          3: "Month-end review, first-month certificate, and your Month 2 plan.",
+        },
+      },
+      sporadic: {
+        banner: "We noticed last week was busy. Week 2 is lighter â€” let's rebuild the rhythm.",
+        bannerBg: "#F4F9E6", bannerColor: "#3A5820",
+        arcColor: "#87AC52",
+        steps: 5,
+        weekTheme: ["Foundation", "Rebuild (lighter)", "Adapts to Week 2", "Week 4"],
+        weekStatus: ["done", "current", "locked", "locked"],
+        currentWeekSteps: [
+          { day: "Tue", title: "Gentle Flow (30 min)", tag: "class", done: true },
+          { day: "Thu", title: "Take the daily quiz", tag: "product", today: true },
+          { day: "Weekend", title: "One class â€” your pick of 3", tag: "class", done: false },
+        ],
+        lockedPreviews: {
+          2: "This week is not fixed yet â€” it rebuilds based on how Week 2 goes. Hit your goal â†’ fuller week.",
+          3: "Week 4 unlocks when Week 3 is complete.",
+        },
+      },
+      inactive: {
+        banner: "No pressure. This week has just one goal: show up once. That's the whole plan.",
+        bannerBg: "#FDF0F4", bannerColor: "#7A2E4A",
+        arcColor: "#C46080",
+        steps: 1,
+        weekTheme: ["Just start", "One small win", "Grows with you", "Week 4"],
+        weekStatus: ["done", "current", "locked", "locked"],
+        currentWeekSteps: [
+          { day: "Today", title: "A 15-min beginner class", tag: "class", today: true },
+          { day: "Any day", title: "Rate how you felt after", tag: "product", done: false },
+        ],
+        lockedPreviews: {
+          2: "Attend one class this week and Week 3 unlocks two â€” plus your wellness score.",
+          3: "We build up only as fast as you do.",
+        },
+      },
+    };
+    const cfg = itCfg[selectedCohort];
+    const tagStyle = {
+      class: { background: "#FDA4BA22", color: "#8B3252", border: "1px solid #FDA4BA55" },
+      product: { background: "#C2D28E22", color: "#3A5820", border: "1px solid #C2D28E55" },
+    };
+
+    const currentGoal = selectedCohort === "inactive" ? 1 : selectedCohort === "sporadic" ? 2 : 3;
+    const bonusDoneWeeks = selectedCohort === "ideal" ? 2 : 0;
+    const showNudge = selectedCohort === "ideal" && bonusDoneWeeks >= 2;
+
+    return (
+      <div className="w-full px-6 py-8 lg:px-10">
+        <div className="mb-6">
+          <button onClick={() => navigate("/dashboard")} className="mb-4 flex items-center gap-1.5 text-sm font-medium text-white/60 hover:text-white transition">â† Dashboard</button>
+          <h1 className="text-3xl font-bold text-white">Your 30-day journey</h1>
+          <p className="mt-1 text-sm text-white/50">Week-by-week reveal Â· products woven in Â· adapts to your cohort</p>
+        </div>
+
+        <div className="mb-7 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "rgba(255,255,255,0.35)" }}>Demo cohort:</span>
+          {[["ideal", "âœ“ Ideal"], ["sporadic", "âŸ³ Sporadic"], ["inactive", "â—‹ Inactive"]].map(([c, lbl]) => (
+            <button key={c} onClick={() => setSelectedCohort(c)}
+              className="rounded-xl px-4 py-1.5 text-sm font-semibold transition"
+              style={{
+                background: selectedCohort === c ? "#FDA4BA" : "rgba(255,255,255,0.07)",
+                color: selectedCohort === c ? "#164840" : "rgba(255,255,255,0.55)",
+                border: selectedCohort === c ? "none" : "1px solid rgba(255,255,255,0.1)",
+              }}>{lbl}</button>
+          ))}
+        </div>
+
+        <div className="max-w-3xl space-y-4">
+          <div className="rounded-2xl px-4 py-3 text-sm font-medium" style={{ background: cfg.bannerBg, color: cfg.bannerColor }}>{cfg.banner}</div>
+
+          <div className="flex items-center gap-4 rounded-2xl p-4" style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.08)" }}>
+            <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-full" style={{ border: `4px solid ${cfg.arcColor}` }}>
+              <div className="text-lg font-bold text-white leading-none">{cfg.steps}</div>
+              <div className="text-[9px] text-white/40">of 30</div>
+            </div>
+            <div className="text-sm text-white/70">
+              <strong className="text-white">Week 2 in progress.</strong> Complete this week's steps to unlock Week 3.
+            </div>
+          </div>
+
+          {/* Week cards */}
+          {cfg.weekTheme.map((theme, wi) => {
+            const status = cfg.weekStatus[wi];
+            return (
+              <div key={wi} className="overflow-hidden rounded-2xl" style={{
+                border: status === "current" ? `2px solid ${cfg.arcColor}` : "1px solid rgba(255,255,255,0.1)",
+              }}>
+                <div className="flex items-center justify-between px-4 py-3" style={{
+                  background: status === "done" ? "rgba(22,72,64,0.5)" : status === "current" ? cfg.arcColor : "rgba(255,255,255,0.05)",
+                }}>
+                  <span className="text-sm font-semibold text-white">Week {wi + 1} Â· {theme}</span>
+                  <span className="text-sm text-white/60">{status === "done" ? "âœ“ Done" : status === "current" ? "In progress" : "ðŸ”’"}</span>
+                </div>
+                {status === "current" && (
+                  <div className="divide-y divide-white/5 bg-black/10">
+                    {cfg.currentWeekSteps.map((step, si) => (
+                      <div key={si} className="flex items-center gap-3 px-4 py-3">
+                        <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs" style={{
+                          background: step.done ? "#164840" : step.today ? cfg.arcColor : "transparent",
+                          border: step.done || step.today ? "none" : "1.5px solid rgba(255,255,255,0.25)",
+                          color: "white",
+                        }}>{step.done ? "âœ“" : step.today ? "â—" : ""}</div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[10px] font-semibold uppercase tracking-wider text-white/40">{step.day}</div>
+                          <div className="text-sm font-medium" style={{ color: step.today ? "white" : "rgba(255,255,255,0.75)" }}>{step.title}</div>
+                        </div>
+                        <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold" style={tagStyle[step.tag]}>{step.tag}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {status === "locked" && cfg.lockedPreviews[wi] && (
+                  <div className="px-4 py-4 text-center">
+                    <div className="mb-1.5 text-lg">ðŸ”’</div>
+                    <p className="text-xs text-white/40">{cfg.lockedPreviews[wi]}</p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {/* â”€â”€ SKILL AXIS â”€â”€ */}
+          <div className="mt-10">
+            <h2 className="mb-4 text-xl font-bold text-white">Skill level</h2>
+            <div className="rounded-2xl p-5" style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }}>
+              <div className="mb-5 flex items-start justify-between gap-2">
+                {["Beginner","Intermediate","Advanced","200-hr TTC"].map((level, li) => (
+                  <div key={level} className="flex flex-1 flex-col items-center gap-1.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold" style={{
+                      background: li === 0 ? "#164840" : "rgba(255,255,255,0.1)",
+                      color: li === 0 ? "white" : "rgba(255,255,255,0.3)",
+                      border: li === 0 ? "3px solid #FDA4BA" : "none",
+                    }}>{li === 0 ? "â—" : li + 1}</div>
+                    <div className="text-center text-[10px] font-semibold" style={{ color: li === 0 ? "white" : "rgba(255,255,255,0.3)" }}>{level}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.05)" }}>
+                <div className="mb-1 flex items-center justify-between text-xs">
+                  <span className="font-semibold text-white">Beginner</span>
+                  <span className="text-white/50">4.5 / 20 hrs to Intermediate</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full" style={{ background: "rgba(255,255,255,0.12)" }}>
+                  <div className="h-full rounded-full" style={{ width: "22%", background: "#FDA4BA" }} />
+                </div>
+                <p className="mt-2 text-xs text-white/40">Hours counted from class duration â€” 20, 30, or 55 min sessions.</p>
+              </div>
+              <div className="mt-4 space-y-2">
+                {[
+                  { emoji: "ðŸŒ¿", from: "Beginner â†’ Intermediate", desc: "Full-screen celebration. Intermediate classes unlock. Earn 1 streak freeze." },
+                  { emoji: "ðŸ”¥", from: "Intermediate â†’ Advanced", desc: "Advanced catalogue opens. Profile badge updates. Teacher acknowledges in live class." },
+                  { emoji: "ðŸŽ“", from: "Advanced + Ideal â†’ TTC", desc: "Personal message from a senior teacher. 200-hour teacher training invitation." },
+                ].map(m => (
+                  <div key={m.from} className="flex items-start gap-3 rounded-xl p-3" style={{ background: "rgba(255,255,255,0.04)" }}>
+                    <span className="text-lg">{m.emoji}</span>
+                    <div>
+                      <div className="text-xs font-semibold text-white">{m.from}</div>
+                      <div className="text-xs text-white/45">{m.desc}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* â”€â”€ FREQUENCY RAMP â”€â”€ */}
+          <div className="mt-8">
+            <h2 className="mb-4 text-xl font-bold text-white">Weekly goal</h2>
+            <div className="rounded-2xl p-5" style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }}>
+              <div className="mb-5 flex items-end justify-between gap-2">
+                {[[1,36],[2,60],[3,84],[4,108],[5,132],["6â€“7",150]].map(([n, h], i) => {
+                  const isCurrent = n === currentGoal;
+                  const isBeyond = n === "6â€“7";
+                  const isIdeal = n === 5;
+                  return (
+                    <div key={i} className="flex flex-1 flex-col items-center gap-1">
+                      <div className="w-full rounded-t-lg" style={{
+                        height: `${h}px`,
+                        background: isBeyond ? "linear-gradient(to top, #b8860b, #e0b84c)" : isCurrent ? "#FDA4BA" : isIdeal ? "linear-gradient(to top, #164840, #2A5C50)" : "rgba(255,255,255,0.12)",
+                        border: isCurrent ? "2px solid #FDA4BA" : "none",
+                      }} />
+                      <div className="text-xs font-bold" style={{ color: isBeyond ? "#e0b84c" : isCurrent ? "#FDA4BA" : isIdeal ? "#A8F07A" : "rgba(255,255,255,0.4)" }}>{n}</div>
+                      <div className="text-center text-[8px] text-white/30">{isBeyond ? "reward" : isIdeal ? "ideal" : isCurrent ? "â† now" : ""}</div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mb-4 rounded-xl p-4" style={{ background: "rgba(255,255,255,0.05)" }}>
+                <div className="mb-1 text-sm font-semibold text-white">Bonus class this week</div>
+                <p className="text-xs text-white/50">An optional {currentGoal + 1}th class is offered. Skipping it never breaks your streak. Do it 2 weeks running and you'll be nudged to raise your goal.</p>
+                <div className="mt-3 flex gap-2">
+                  {[1, 2].map(w => (
+                    <div key={w} className="flex-1 rounded-lg px-3 py-2 text-center text-xs" style={{
+                      background: (selectedCohort === "ideal" && w <= bonusDoneWeeks) ? "rgba(168,240,122,0.15)" : "rgba(255,255,255,0.05)",
+                      border: (selectedCohort === "ideal" && w <= bonusDoneWeeks) ? "1px solid rgba(168,240,122,0.3)" : "1px solid rgba(255,255,255,0.08)",
+                      color: (selectedCohort === "ideal" && w <= bonusDoneWeeks) ? "#A8F07A" : "rgba(255,255,255,0.35)",
+                    }}>Week {w} {(selectedCohort === "ideal" && w <= bonusDoneWeeks) ? "â˜… done" : "â€”"}</div>
+                  ))}
+                </div>
+              </div>
+
+              {showNudge && (
+                <div className="mb-4 rounded-xl border p-4" style={{ borderColor: "#FDA4BA", background: "rgba(253,164,186,0.08)" }}>
+                  <div className="mb-0.5 text-[10px] font-bold uppercase tracking-wider" style={{ color: "#FDA4BA" }}>You're on a roll</div>
+                  <div className="mb-2 text-sm font-bold text-white">Make {currentGoal + 1} classes your weekly goal?</div>
+                  <p className="mb-4 text-xs text-white/50">You've done your bonus class two weeks running. Your plan for coming months will adjust.</p>
+                  <div className="flex gap-2">
+                    <button className="flex-1 rounded-lg py-2 text-xs font-bold text-white" style={{ background: "#164840" }}>Yes, raise my goal</button>
+                    <button className="flex-1 rounded-lg py-2 text-xs font-medium" style={{ color: "rgba(255,255,255,0.45)", border: "1px solid rgba(255,255,255,0.12)" }}>Not yet</button>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-white/30">Beyond the ideal</div>
+                {[
+                  { icon: "ðŸ…", label: "6th day in a week", desc: "Milestone badge + wellness points" },
+                  { icon: "ðŸŽ", label: "7th day (full week)", desc: "Free 1:1 class credit" },
+                  { icon: "ðŸ‘‘", label: "Sustained 5+ weeks", desc: "Consistency Champion status on profile" },
+                ].map(r => (
+                  <div key={r.label} className="flex items-center gap-3 rounded-xl p-3" style={{ background: "linear-gradient(135deg, rgba(184,134,11,0.15), rgba(224,184,76,0.08))", border: "1px solid rgba(184,134,11,0.2)" }}>
+                    <span className="text-xl">{r.icon}</span>
+                    <div>
+                      <div className="text-xs font-semibold text-white">{r.label}</div>
+                      <div className="text-xs text-white/40">{r.desc}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderJourney = () => {
+    const journeys = {
+      ideal: [
+        { day: "Day 1", phase: "Activation", event: "Payment â†’ goal-setting", screens: [
+          { title: "Goal-setting screen", content: (
+            <div className="rounded-2xl p-4 bg-white text-gray-800 max-w-xs shadow-sm">
+              <div className="text-[10px] text-gray-400 mb-1 font-semibold uppercase">Step 4 of 4</div>
+              <div className="text-sm font-semibold mb-1">Your weekly goal</div>
+              <div className="text-xs text-gray-400 mb-3">How many classes per week? Your streak tracks against this.</div>
+              <div className="grid grid-cols-4 gap-1.5 mb-3">
+                {[1,2,3,"4+"].map(n => <div key={n} className="rounded-lg py-2.5 text-center text-sm font-semibold" style={{ background: n===2?"#164840":"#F3F4F6", color: n===2?"white":"#374151" }}>{n}</div>)}
+              </div>
+              <div className="rounded-xl p-3 text-xs mb-3" style={{ background: "#EAF5EE", color: "#0F4A30" }}><strong>2 classes a week</strong> â€” your streak tracks only against this.</div>
+              <button className="w-full rounded-lg py-2 text-xs font-bold text-white" style={{ background: "#164840" }}>Set my goal â€” show me classes</button>
+            </div>
+          )},
+        ]},
+        { day: "Day 2", phase: "Activation", event: "Pre-class push + first class", screens: [
+          { title: "Pre-class push notification", content: (
+            <div className="rounded-2xl p-4 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="flex items-start gap-3">
+                <div className="text-2xl">ðŸŒ±</div>
+                <div><div className="text-sm font-semibold text-gray-800">Shvasa</div>
+                <div className="text-xs text-gray-600">Vikramjeet checks in with new students before class. Log in 5 min early.</div></div>
+              </div>
+            </div>
+          )},
+          { title: "Post-class milestone card (first class)", content: (
+            <div className="rounded-2xl p-4 text-white max-w-xs shadow-sm" style={{ background: "linear-gradient(135deg, #164840, #2A5C50)" }}>
+              <div className="text-center mb-3"><div className="text-3xl mb-1">ðŸŒ¸</div><div className="text-base font-bold">First class complete!</div><div className="text-xs opacity-70">Week 1 streak begins</div></div>
+              <div className="flex gap-2">
+                <div className="flex-1 rounded-xl py-2 text-center text-xs font-medium" style={{ background: "rgba(255,255,255,0.15)" }}>How was it? ðŸ˜Š</div>
+                <button className="flex-1 rounded-xl py-2 text-center text-xs font-bold" style={{ background: "#FDA4BA", color: "#164840" }}>Book next class</button>
+              </div>
+            </div>
+          )},
+        ]},
+        { day: "Day 5", phase: "Activation", event: "2nd class Â· weekly goal met", screens: [
+          { title: "Weekly streak ring update", content: (
+            <div className="rounded-2xl p-4 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="flex items-center gap-3 mb-3">
+                <div className="flex h-12 w-12 flex-col items-center justify-center rounded-full" style={{ border: "3px solid #164840" }}>
+                  <div className="text-lg font-bold" style={{ color: "#164840" }}>1</div>
+                  <div className="text-[8px] text-gray-400">wk</div>
+                </div>
+                <div><div className="text-sm font-semibold text-gray-800">Goal met â€” 2/2 âœ“</div><div className="text-xs text-gray-400">Week 1 streak complete</div></div>
+              </div>
+              <div className="flex gap-1">{["M","T","W","T","F","S","S"].map((d,i) => <div key={i} className="flex-1 rounded-sm" style={{ height: "18px", background: i < 5 ? "#164840" : "#F3F4F6" }} />)}</div>
+            </div>
+          )},
+        ]},
+        { day: "Day 7", phase: "Activation", event: "Week 1 summary card", screens: [
+          { title: "Week 1 summary + pre-filled Week 2", content: (
+            <div className="rounded-2xl p-4 text-white max-w-xs shadow-sm" style={{ background: "linear-gradient(135deg, #164840, #2A5C50)" }}>
+              <div className="text-[10px] uppercase tracking-widest opacity-60 mb-1">Week 1 complete</div>
+              <div className="text-base font-bold mb-0.5">You hit your goal â€” 2 classes.</div>
+              <div className="text-xs opacity-70 mb-3">Streak: 1 week ðŸ”¥</div>
+              <div className="text-xs font-semibold text-white/70 mb-2">Pre-filled for Week 2</div>
+              {["Mon 7:00 AM â€” Hatha Flow","Thu 7:00 AM â€” Pranayama"].map(c => (
+                <div key={c} className="rounded-lg px-3 py-2 text-xs font-medium mb-1.5" style={{ background: "rgba(255,255,255,0.12)" }}>{c}</div>
+              ))}
+            </div>
+          )},
+        ]},
+        { day: "Class 10", phase: "Habit Formation", event: "Teacher shoutout milestone", screens: [
+          { title: "Teacher shoutout (class 10)", content: (
+            <div className="rounded-2xl p-4 text-white max-w-xs shadow-sm" style={{ background: "linear-gradient(135deg, #87AC52, #A5BE70)" }}>
+              <div className="text-center">
+                <div className="text-3xl mb-2">ðŸŒŸ</div>
+                <div className="text-sm font-bold mb-1" style={{ color: "#164840" }}>Vikramjeet says...</div>
+                <div className="text-xs" style={{ color: "#2A3A10" }}>"Priyanka, 10 classes in â€” your commitment is visible in your practice. Keep going."</div>
+              </div>
+            </div>
+          )},
+        ]},
+        { day: "Day 28", phase: "Habit Formation", event: "First Month Complete certificate", screens: [
+          { title: "First Month Complete", content: (
+            <div className="rounded-2xl p-5 text-white max-w-xs shadow-sm" style={{ background: "linear-gradient(135deg, #164840, #2A5C50)", border: "2px solid rgba(253,164,186,0.3)" }}>
+              <div className="text-center mb-4"><div className="text-4xl mb-2">ðŸ†</div><div className="text-lg font-bold">First Month Complete</div><div className="text-xs opacity-60 mt-1">Priyanka Â· June 2026</div></div>
+              <div className="grid grid-cols-3 gap-2 mb-4">
+                {[["8","classes"],["4-wk","streak"],["#4","House Agni"]].map(([n,l]) => (
+                  <div key={l} className="rounded-xl p-2 text-center" style={{ background: "rgba(255,255,255,0.1)" }}>
+                    <div className="text-base font-bold">{n}</div><div className="text-[9px] opacity-60">{l}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="text-center text-xs opacity-60 mb-3">+1 streak freeze earned</div>
+              <button className="w-full rounded-xl py-2 text-xs font-bold" style={{ background: "#FDA4BA", color: "#164840" }}>Share your achievement</button>
+            </div>
+          )},
+        ]},
+        { day: "Day 30", phase: "Habit Formation", event: "Monthly progress report (no renewal mention)", screens: [
+          { title: "Month 1 progress report", content: (
+            <div className="rounded-2xl p-4 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-[10px] uppercase text-gray-400 mb-1">Month 1 Â· Plan anniversary</div>
+              <div className="text-base font-semibold text-gray-800 mb-3">Your June report</div>
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                {[["8","classes attended"],["4","week streak"],["16","credits left"],["#4","in House Agni"]].map(([n,l]) => (
+                  <div key={l} className="rounded-xl p-3 text-center" style={{ background: "#F9FAFB" }}>
+                    <div className="text-xl font-bold" style={{ color: "#164840" }}>{n}</div>
+                    <div className="text-[9px] text-gray-400">{l}</div>
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-gray-400">No renewal mention â€” pure value summary.</p>
+            </div>
+          )},
+        ]},
+        { day: "Day âˆ’15", phase: "Pre-Renewal", event: "Renewal card appears on dashboard (non-intrusive)", screens: [
+          { title: "Dashboard renewal card", content: (
+            <div className="rounded-2xl p-4 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-xs font-semibold text-gray-500 mb-1">Your plan Â· 15 days left</div>
+              <div className="text-sm text-gray-700 mb-3">8 classes this plan Â· 4-week streak Â· 16 credits remaining</div>
+              <button className="rounded-lg px-4 py-1.5 text-xs font-bold" style={{ background: "#164840", color: "white" }}>Renew early</button>
+            </div>
+          )},
+        ]},
+        { day: "Day âˆ’7", phase: "Pre-Renewal", event: "Self-serve renewal (under 60 seconds)", screens: [
+          { title: "Renewal screen", content: (
+            <div className="rounded-2xl p-5 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-base font-semibold text-gray-800 mb-1">Renew your plan</div>
+              <div className="text-xs text-gray-400 mb-4">Your streak continues uninterrupted.</div>
+              <div className="space-y-2 mb-4">
+                {[["Monthly","â‚¹2,499/mo","12 credits"],["Quarterly","â‚¹6,999/3mo","36 credits Â· save 7%"]].map(([n,p,d]) => (
+                  <div key={n} className="rounded-xl p-3 flex justify-between items-center" style={{ border: `1.5px solid ${n==="Monthly"?"#164840":"#E5E7EB"}`, background: n==="Monthly"?"#EAF5EE":"white" }}>
+                    <div><div className="text-sm font-semibold" style={{ color: "#164840" }}>{n}</div><div className="text-xs text-gray-400">{d}</div></div>
+                    <div className="text-sm font-bold" style={{ color: "#164840" }}>{p}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-xl p-3 mb-4" style={{ background: "#F9FAFB", border: "1px solid #E5E7EB" }}>
+                <div className="text-xs font-semibold text-gray-600">Visa ending 6411</div>
+              </div>
+              <button className="w-full rounded-xl py-3 text-sm font-bold text-white" style={{ background: "#164840" }}>Confirm renewal</button>
+            </div>
+          )},
+        ]},
+      ],
+      sporadic: [
+        { day: "Day 2", phase: "Activation", event: "4h no-booking push notification", screens: [
+          { title: "4h no-booking push", content: (
+            <div className="rounded-2xl p-4 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="flex items-start gap-3">
+                <div className="text-2xl">ðŸŒ±</div>
+                <div><div className="text-sm font-semibold text-gray-800">Shvasa</div>
+                <div className="text-xs text-gray-600">Your plan is live â€” your first class is waiting. Gentle Hatha is on tonight. One tap.</div>
+                <button className="mt-2 rounded-lg px-3 py-1 text-xs font-bold text-white" style={{ background: "#164840" }}>Book now</button></div>
+              </div>
+            </div>
+          )},
+        ]},
+        { day: "Week 2 â€” Thu", phase: "Habit Formation", event: "Thursday at-risk nudge (in-app only, never push)", screens: [
+          { title: "At-risk card with 2 open slots", content: (
+            <div className="rounded-2xl p-4 text-white max-w-xs shadow-sm" style={{ background: "linear-gradient(135deg, #4A6A20, #87AC52)" }}>
+              <div className="text-sm font-semibold mb-1">Your streak is at risk</div>
+              <div className="text-xs opacity-80 mb-3">One class before Sunday keeps your 1-week streak alive. Here are 2 open slots.</div>
+              {["Fri 6:30 PM â€” Gentle Flow","Sat 9:00 AM â€” Breath & Calm"].map(c => (
+                <button key={c} className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium mb-1.5" style={{ background: "rgba(255,255,255,0.15)" }}>{c}</button>
+              ))}
+            </div>
+          )},
+        ]},
+        { day: "Week 3 â€” Mon", phase: "Habit Formation", event: "Streak-broken state â€” fresh start (neutral tone)", screens: [
+          { title: "Streak-broken screen (no guilt, no stats shown)", content: (
+            <div className="rounded-2xl p-5 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-center mb-3"><div className="text-2xl mb-2">ðŸŒ±</div>
+              <div className="text-base font-semibold text-gray-800 mb-1">New week. Fresh start.</div>
+              <div className="text-xs text-gray-400 mb-4">Your goal: 1 class this week. Here's one for today.</div></div>
+              <button className="w-full rounded-xl py-2.5 text-sm font-bold text-white" style={{ background: "#164840" }}>Gentle Flow Â· 6:30 PM</button>
+              <p className="mt-2 text-center text-[10px] text-gray-300">No stats about missed weeks shown here</p>
+            </div>
+          )},
+        ]},
+        { day: "Week 4", phase: "Habit Formation", event: "Credit utilisation widget", screens: [
+          { title: "Credit utilisation â€” at current pace", content: (
+            <div className="rounded-2xl p-4 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-xs font-semibold text-gray-500 mb-2">Credits this plan</div>
+              <div className="flex items-end gap-2 mb-2"><div className="text-2xl font-bold" style={{ color: "#164840" }}>2</div><div className="text-sm text-gray-400">of 12 used</div></div>
+              <div className="h-2 rounded-full overflow-hidden mb-2" style={{ background: "#F3F4F6" }}>
+                <div className="h-full rounded-full" style={{ width: "16%", background: "#164840" }} />
+              </div>
+              <p className="text-xs text-gray-400">At this pace, 10 credits will expire unused.</p>
+            </div>
+          )},
+        ]},
+        { day: "Day 28", phase: "Mid-Cycle", event: "Coach WhatsApp (1 message, fires below 50% attendance)", screens: [
+          { title: "Coach WhatsApp check-in", content: (
+            <div className="rounded-2xl p-4 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="flex items-start gap-3">
+                <div className="h-8 w-8 rounded-full bg-green-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">VK</div>
+                <div className="rounded-2xl rounded-tl-none px-3 py-2 text-sm text-gray-700" style={{ background: "#DCF8C6" }}>Hi Priyanka, checking in after your first month. Is anything making it hard to attend? I can adjust your schedule.</div>
+              </div>
+              <p className="mt-2 text-[10px] text-gray-300 text-center">One message. No follow-up if no reply.</p>
+            </div>
+          )},
+        ]},
+        { day: "Monthly", phase: "Mid-Cycle", event: "Monthly report + comeback class series", screens: [
+          { title: "Monthly report with comeback series", content: (
+            <div className="rounded-2xl p-4 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-[10px] uppercase text-gray-400 mb-1">Month 2 Â· Plan anniversary</div>
+              <div className="text-sm font-semibold text-gray-800 mb-3">Your July report</div>
+              <div className="rounded-xl p-3 mb-3" style={{ background: "#FDF0EA", border: "1px solid #F5C4A0" }}>
+                <div className="text-xs font-semibold mb-1" style={{ color: "#7a3010" }}>Credit alert</div>
+                <div className="text-xs" style={{ color: "#7a3010" }}>You have 10 credits unused. Here are 3 classes this week.</div>
+              </div>
+              <div className="rounded-xl p-3" style={{ background: "#EAF5EE", border: "1px solid #C2D28E" }}>
+                <div className="text-xs font-semibold mb-1" style={{ color: "#0F4A30" }}>Getting back to your mat</div>
+                <div className="text-xs mb-2" style={{ color: "#0F4A30" }}>A 4-class comeback path built around your goal.</div>
+                <button className="rounded-lg px-3 py-1 text-[10px] font-bold" style={{ background: "#164840", color: "white" }}>See the path</button>
+              </div>
+            </div>
+          )},
+        ]},
+        { day: "Day âˆ’7", phase: "Pre-Renewal", event: "Pop-up with pause option alongside renew", screens: [
+          { title: "Day âˆ’7 pop-up (pause surfaced equal to renew)", content: (
+            <div className="rounded-2xl p-5 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-sm font-semibold text-gray-800 mb-1">Your plan ends in 7 days</div>
+              <div className="text-xs text-gray-400 mb-3">Your comeback class series is ready â€” renew and pick up from there.</div>
+              <div className="space-y-2">
+                <button className="w-full rounded-xl py-2.5 text-sm font-bold text-white" style={{ background: "#164840" }}>Renew â€” keep going</button>
+                <button className="w-full rounded-xl py-2.5 text-sm font-medium" style={{ border: "1px solid #E5E7EB", color: "#6B7280" }}>Need a break? Pause my plan</button>
+              </div>
+            </div>
+          )},
+        ]},
+        { day: "Day âˆ’1", phase: "Pre-Renewal", event: "Final pop-up â€” credit expiry is the emotional hook", screens: [
+          { title: "Day âˆ’1 pop-up (credit loss, not streak, is the hook)", content: (
+            <div className="rounded-2xl p-5 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-sm font-semibold text-gray-800 mb-1">Your plan ends tomorrow</div>
+              <div className="text-xs text-gray-400 mb-3">You have 10 credits left â€” they expire with the plan. Renew now and keep them.</div>
+              <div className="space-y-2">
+                <button className="w-full rounded-xl py-2.5 text-sm font-bold text-white" style={{ background: "#164840" }}>Renew and keep my credits</button>
+                <button className="w-full rounded-xl py-2.5 text-sm font-medium" style={{ border: "1px solid #E5E7EB", color: "#6B7280" }}>Pause plan</button>
+              </div>
+            </div>
+          )},
+        ]},
+      ],
+      inactive: [
+        { day: "Day 3", phase: "Activation", event: "Re-onboarding nudge â€” single question re-ask", screens: [
+          { title: "Day 3 re-onboarding nudge", content: (
+            <div className="rounded-2xl p-5 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-sm font-semibold text-gray-800 mb-1">Not sure where to start?</div>
+              <div className="text-xs text-gray-400 mb-3">Tell us one thing and we'll find the right class for you.</div>
+              <div className="text-xs font-semibold text-gray-500 mb-2">What's most important to you right now?</div>
+              <div className="space-y-2">
+                {["I want to reduce stress","I need better sleep","I want to feel stronger","Something else"].map(o => (
+                  <button key={o} className="w-full rounded-xl px-3 py-2.5 text-left text-xs font-medium" style={{ background: "#F9FAFB", border: "1px solid #E5E7EB", color: "#374151" }}>{o}</button>
+                ))}
+              </div>
+            </div>
+          )},
+        ]},
+        { day: "Day 5", phase: "Activation", event: "Coach WhatsApp â€” EARLIEST intervention (before any other journey)", screens: [
+          { title: "Day 5 coach touch", content: (
+            <div className="rounded-2xl p-4 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="flex items-start gap-3">
+                <div className="h-8 w-8 rounded-full bg-green-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">VK</div>
+                <div className="rounded-2xl rounded-tl-none px-3 py-2 text-sm text-gray-700" style={{ background: "#DCF8C6" }}>Hi Priyanka, I'm Vikramjeet, your Shvasa coach. You've been with us 5 days â€” I want to make sure you have the right class to start with. Is there a time this week that works?</div>
+              </div>
+              <p className="mt-2 text-[10px] text-gray-300 text-center">One message. No follow-up if no reply in 48h.</p>
+            </div>
+          )},
+        ]},
+        { day: "Day 14", phase: "Early Intervention", event: "14-day inactivity pop-up â€” pause or pick up (equal CTAs)", screens: [
+          { title: "14-day inactivity pop-up", content: (
+            <div className="rounded-2xl p-5 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-center mb-4"><div className="text-2xl mb-2">ðŸŒ¿</div>
+              <div className="text-sm font-semibold text-gray-800">Pause or pick up?</div>
+              <div className="text-xs text-gray-400 mt-1">No judgement either way.</div></div>
+              <div className="space-y-2">
+                <button className="w-full rounded-xl py-2.5 text-sm font-bold text-white" style={{ background: "#164840" }}>Pick up â€” book a class</button>
+                <button className="w-full rounded-xl py-2.5 text-sm font-medium" style={{ border: "1.5px solid #164840", color: "#164840" }}>Pause my plan (credits freeze)</button>
+              </div>
+              <p className="mt-2 text-center text-[10px] text-gray-300">Dismiss twice â†’ coach is notified immediately</p>
+            </div>
+          )},
+          { title: "Double-dismiss â†’ coach dashboard alert", content: (
+            <div className="rounded-2xl p-4 bg-white max-w-xs shadow-sm" style={{ border: "1.5px solid #DC2626" }}>
+              <div className="flex items-center gap-2 mb-2">
+                <div className="h-2 w-2 rounded-full bg-red-500" />
+                <div className="text-xs font-bold text-red-600">COACH DASHBOARD ALERT</div>
+              </div>
+              <div className="text-sm font-semibold text-gray-800">At risk â€” double dismiss Day 14</div>
+              <div className="text-xs text-gray-400 mt-1">Priyanka Â· 0 classes in 14 days Â· dismissed pop-up twice</div>
+              <button className="mt-3 w-full rounded-lg py-2 text-xs font-bold text-white" style={{ background: "#DC2626" }}>Send WhatsApp now</button>
+            </div>
+          )},
+        ]},
+        { day: "Day 28", phase: "Early Intervention", event: "Monthly report â€” 3 genuinely different suggestions", screens: [
+          { title: "Monthly report with 3 specific options", content: (
+            <div className="rounded-2xl p-4 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-sm font-semibold text-gray-800 mb-1">You have 10 unused credits</div>
+              <div className="text-xs text-gray-400 mb-3">Three things that might help:</div>
+              <div className="space-y-2">
+                {[
+                  { icon: "ðŸ•", label: "A different time", desc: "5:30 AM Pranayama â€” before the day starts" },
+                  { icon: "ðŸ§˜", label: "A different class type", desc: "Yoga Nidra â€” 20 min lying down" },
+                  { icon: "âš¡", label: "A shorter class", desc: "15-min beginner session â€” just start" },
+                ].map(s => (
+                  <button key={s.label} className="w-full rounded-xl p-3 text-left" style={{ background: "#F9FAFB", border: "1px solid #E5E7EB" }}>
+                    <div className="flex items-center gap-2 mb-0.5"><span>{s.icon}</span><span className="text-xs font-semibold text-gray-700">{s.label}</span></div>
+                    <div className="text-[10px] text-gray-400">{s.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )},
+        ]},
+        { day: "Month 2", phase: "Recovery", event: "Credit forecast â€” sunk cost framing (more direct)", screens: [
+          { title: "Credit forecast widget", content: (
+            <div className="rounded-2xl p-4 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-xs font-semibold text-gray-500 mb-2">Credits you've paid for</div>
+              <div className="text-2xl font-bold mb-1" style={{ color: "#164840" }}>10</div>
+              <div className="text-xs text-gray-400 mb-2">credits will expire on June 30 at your current pace.</div>
+              <p className="text-xs font-semibold" style={{ color: "#DC2626" }}>That's 10 classes you've already paid for but won't use.</p>
+            </div>
+          )},
+        ]},
+        { day: "First class back", phase: "Recovery", event: "Comeback class series (fires immediately post-class)", screens: [
+          { title: "Comeback class series card", content: (
+            <div className="rounded-2xl p-4 text-white max-w-xs shadow-sm" style={{ background: "linear-gradient(135deg, #164840, #2A5C50)" }}>
+              <div className="text-center mb-3"><div className="text-3xl mb-1">ðŸŒ±</div><div className="text-base font-bold">You came back.</div></div>
+              <div className="rounded-xl p-3 mb-3" style={{ background: "rgba(255,255,255,0.12)" }}>
+                <div className="text-xs font-semibold mb-1">Your comeback series Â· 4 classes</div>
+                {["Week 1 â€” Gentle re-entry","Week 2 â€” Rebuild breath","Week 3 â€” Add strength","Week 4 â€” Find your rhythm"].map((s,i) => (
+                  <div key={i} className="flex items-center gap-2 py-0.5 text-xs opacity-80"><div className="h-1.5 w-1.5 rounded-full bg-white/60 flex-shrink-0" />{s}</div>
+                ))}
+              </div>
+              <button className="w-full rounded-xl py-2 text-xs font-bold" style={{ background: "#FDA4BA", color: "#164840" }}>Start the series</button>
+            </div>
+          )},
+        ]},
+        { day: "Day âˆ’15", phase: "Pre-Renewal", event: "Renewal card â€” credit preservation + pause visible", screens: [
+          { title: "Renewal card (pause equal to renew)", content: (
+            <div className="rounded-2xl p-4 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-xs font-semibold text-gray-500 mb-1">Your plan Â· 15 days left</div>
+              <div className="text-sm text-gray-800 mb-1">You have 10 credits unused â€” they expire with your plan.</div>
+              <div className="text-xs text-gray-400 mb-3">Pause to keep them, or renew and they carry over.</div>
+              <div className="flex gap-2">
+                <button className="flex-1 rounded-lg py-2 text-xs font-bold text-white" style={{ background: "#164840" }}>Renew</button>
+                <button className="flex-1 rounded-lg py-2 text-xs font-semibold" style={{ border: "1px solid #164840", color: "#164840" }}>Pause</button>
+              </div>
+            </div>
+          )},
+        ]},
+        { day: "Day âˆ’10", phase: "Pre-Renewal", event: "Email â€” 3 transparent options, no dark patterns", screens: [
+          { title: "Renewal email (3 honest options)", content: (
+            <div className="rounded-2xl p-4 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-[10px] text-gray-400 mb-1">Subject: Your 10 unused credits expire on June 30</div>
+              <div className="text-sm font-semibold text-gray-800 mb-3">Your options</div>
+              <div className="space-y-2">
+                {[["âœ“","Renew and keep credits","#164840"],["â¸","Pause and freeze credits","#87AC52"],["â—‹","Let the plan expire","#9CA3AF"]].map(([ic,lbl,col]) => (
+                  <button key={lbl} className="w-full rounded-xl px-3 py-2.5 text-left flex items-center gap-2 text-sm font-medium" style={{ border: "1px solid #E5E7EB", color: col }}><span>{ic}</span>{lbl}</button>
+                ))}
+              </div>
+              <p className="mt-2 text-[10px] text-gray-300">All three options visible. All three honest.</p>
+            </div>
+          )},
+        ]},
+        { day: "Day âˆ’1", phase: "Pre-Renewal", event: "Day âˆ’1 pop-up â€” equal pause / renew, easy dismiss", screens: [
+          { title: "Day âˆ’1 pop-up (equal weight, easy dismiss)", content: (
+            <div className="rounded-2xl p-5 bg-white max-w-xs shadow-sm" style={{ border: "1px solid #E5E7EB" }}>
+              <div className="text-sm font-semibold text-gray-800 mb-1">Your plan ends tomorrow</div>
+              <div className="text-xs text-gray-400 mb-3">You have 10 credits â€” pause now to save them, or renew to keep going.</div>
+              <div className="grid grid-cols-2 gap-2">
+                <button className="rounded-xl py-2.5 text-sm font-bold text-white" style={{ background: "#164840" }}>Renew</button>
+                <button className="rounded-xl py-2.5 text-sm font-bold" style={{ background: "#EAF5EE", color: "#164840" }}>Pause</button>
+              </div>
+              <p className="mt-2 text-center text-[10px] text-gray-300">Lower friction dismiss â€” no two-tap requirement</p>
+            </div>
+          )},
+        ]},
+      ],
+    };
+
+    const timeline = journeys[selectedCohort];
+    const phaseColors = {
+      "Activation": "#164840",
+      "Habit Formation": "#87AC52",
+      "Pre-Renewal": "#8B3252",
+      "Mid-Cycle": "#4A6A20",
+      "Early Intervention": "#C46080",
+      "Recovery": "#7A2E4A",
+    };
+
+    return (
+      <div className="w-full px-6 py-8 lg:px-10">
+        <div className="mb-2">
+          <button onClick={() => navigate("/dashboard")} className="mb-4 flex items-center gap-1.5 text-sm font-medium text-white/60 hover:text-white transition">â† Dashboard</button>
+          <h1 className="text-3xl font-bold text-white">User Journey</h1>
+          <p className="mt-1 text-sm text-white/50">All lifecycle touchpoints Â· cohort-specific Â· Day 1 to renewal</p>
+        </div>
+
+        <div className="mb-8 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "rgba(255,255,255,0.35)" }}>Select journey:</span>
+          {[["ideal", "âœ“ Ideal user"], ["sporadic", "âŸ³ Sporadic user"], ["inactive", "â—‹ Inactive user"]].map(([c, lbl]) => (
+            <button key={c} onClick={() => setSelectedCohort(c)}
+              className="rounded-xl px-4 py-1.5 text-sm font-semibold transition"
+              style={{
+                background: selectedCohort === c ? "#FDA4BA" : "rgba(255,255,255,0.07)",
+                color: selectedCohort === c ? "#164840" : "rgba(255,255,255,0.55)",
+                border: selectedCohort === c ? "none" : "1px solid rgba(255,255,255,0.1)",
+              }}>{lbl}</button>
+          ))}
+        </div>
+
+        <div className="relative">
+          <div className="absolute left-[90px] top-0 bottom-0 w-px" style={{ background: "rgba(255,255,255,0.1)" }} />
+          <div className="space-y-10">
+            {timeline.map((item, idx) => (
+              <div key={idx} className="relative flex gap-6">
+                <div className="w-[82px] shrink-0 text-right">
+                  <div className="text-xs font-bold text-white">{item.day}</div>
+                  <div className="mt-0.5 inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold" style={{
+                    background: `${phaseColors[item.phase] ?? "#164840"}28`,
+                    color: phaseColors[item.phase] ?? "#164840",
+                  }}>{item.phase}</div>
+                </div>
+                <div className="absolute left-[87px] top-1.5 h-2 w-2 rounded-full" style={{ background: phaseColors[item.phase] ?? "#FDA4BA" }} />
+                <div className="flex-1 min-w-0 pb-2">
+                  <div className="mb-3 text-sm font-semibold text-white">{item.event}</div>
+                  <div className="flex flex-wrap gap-5">
+                    {item.screens.map((screen, si) => (
+                      <div key={si} className="flex flex-col gap-2">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-white/30">{screen.title}</div>
+                        {screen.content}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+
+  const renderGarden = () => (
+    <>
+      <section className="relative min-h-[78vh] overflow-hidden rounded-3xl border border-white/20">
+        <svg
+          viewBox="0 0 720 320"
+          className="absolute inset-0 h-full w-full"
+          role="img"
+          aria-label="Immersive garden scene with growing flower"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <rect x="0" y="0" width="720" height="320" fill="#9ed8ea" />
+          <rect x="0" y="0" width="720" height="320" fill="url(#gardenSkyFade)" />
+
+          <path
+            d="M 0 258 C 95 225, 215 232, 300 246 C 395 262, 488 266, 584 242 C 652 225, 695 224, 720 230 L 720 320 L 0 320 Z"
+            fill="#53d600"
+          />
+          <path
+            d="M 0 282 C 128 236, 262 244, 356 274 C 468 305, 602 320, 720 312 L 720 320 L 0 320 Z"
+            fill="#41b300"
+          />
+
+          <path
+            d={`M 360 294 Q 349 236 360 ${198 - growthLevel * 4.2}`}
+            stroke="#8EB86E"
+            strokeWidth={10}
+            strokeLinecap="round"
+            fill="none"
+            className="transition-all duration-700"
+          />
+
+          <ellipse
+            cx="322"
+            cy={266 - Math.min(growthLevel * 1.8, 38)}
+            rx={14 + Math.min(leafCount * 1.1, 30)}
+            ry={9 + Math.min(leafCount * 0.8, 20)}
+            transform={`rotate(-33 322 ${266 - Math.min(growthLevel * 1.8, 38)})`}
+            className="fill-[#8EB86E] transition-all duration-700"
+          />
+          <ellipse
+            cx="400"
+            cy={276 - Math.min(growthLevel * 1.5, 30)}
+            rx={12 + Math.min(leafCount * 1, 26)}
+            ry={8 + Math.min(leafCount * 0.7, 16)}
+            transform={`rotate(30 400 ${276 - Math.min(growthLevel * 1.5, 30)})`}
+            className="fill-[#8EB86E] transition-all duration-700"
+          />
+
+          {growthPhase >= 1 && (
+            <circle
+              cx="360"
+              cy={178 - growthLevel * 2.8}
+              r={5 + growthPhase * 2}
+              className="fill-[#8EB86E] transition-all duration-700"
+            />
+          )}
+
+          {growthPhase >= 2 && (
+            <g transform={`translate(360 ${178 - growthLevel * 2.8}) scale(${growthPhase === 2 ? 0.55 : 1})`}>
+              {Array.from({ length: 8 }).map((_, index) => {
+                const angle = index * 45;
+                return (
+                  <ellipse
+                    key={`petal-fullscreen-${index}`}
+                    cx="0"
+                    cy="-34"
+                    rx="18"
+                    ry="42"
+                    transform={`rotate(${angle})`}
+                    className="fill-[#DE5D4F] transition-all duration-700"
+                  />
+                );
+              })}
+              <circle r="18" className="fill-[#8EB86E]" />
+            </g>
+          )}
+
+          <defs>
+            <linearGradient id="gardenSkyFade" x1="0" y1="0" x2="0" y2="320">
+              <stop offset="0%" stopColor="#62c5de" stopOpacity="0.7" />
+              <stop offset="72%" stopColor="#d5edf4" stopOpacity="0.3" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <div className="absolute left-5 top-5 space-y-2">
+          <p className="text-xs text-slate-100/90">{todayDisplayLabel}</p>
+          <h2 className="text-2xl font-semibold text-white sm:text-3xl">My Garden Space</h2>
+        </div>
+
+        <div className="absolute right-5 top-5 flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={() => navigate("/dashboard")}
+            className="sg-nav-text-btn text-sm text-white"
+          >
+            Dashboard
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/garden")}
+            className="sg-nav-text-btn text-sm text-white"
+          >
+            My Garden
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/progress")}
+            className="sg-nav-text-btn text-sm font-medium text-white"
+          >
+            Bank {gemWallet} gems
+          </button>
+        </div>
+      </section>
+    </>
+  );
+
+  const renderProgress = () => (
+    <>
+      <section className="sg-card sg-card-primary rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur-xl sm:p-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs uppercase tracking-[0.2em] text-violet-200">
+              Progress
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold text-white sm:text-3xl">
+              My Progress Stats
+            </h1>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate("/dashboard")}
+            className="rounded-xl border border-white/20 bg-slate-900/60 px-3 py-2 text-sm text-slate-100 transition hover:border-violet-300/40"
+          >
+            Back
+          </button>
+        </div>
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-4">
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+          <p className="text-xs text-slate-300">Total Habit Completions</p>
+          <p className="mt-1 text-2xl font-semibold text-white">
+            {completedHabitCount}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+          <p className="text-xs text-slate-300">Classes Completed</p>
+          <p className="mt-1 text-2xl font-semibold text-white">
+            {completedClassCount}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+          <p className="text-xs text-slate-300">Total Journal Entries</p>
+          <p className="mt-1 text-2xl font-semibold text-white">
+            {journalEntries.length}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+          <p className="text-xs text-slate-300">Growth Score</p>
+          <p className="mt-1 text-2xl font-semibold text-white">{growthPoints}</p>
+        </div>
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <div className="sg-card sg-card-primary rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur-xl sm:p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-white">Consistency Calendar</h2>
+              <p className="mt-1 text-xs text-slate-300">
+                Flower = all daily tasks done, Wilted = something missed
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-sm">
+              <button
+                type="button"
+                onClick={() =>
+                  setCalendarMonth(
+                    (previous) =>
+                      new Date(previous.getFullYear(), previous.getMonth() - 1, 1),
+                  )
+                }
+                className="rounded-lg border border-white/20 px-2 py-1 text-slate-100 transition hover:border-violet-300/40"
+              >
+                {"<"}
+              </button>
+              <p className="min-w-36 text-center text-slate-100">
+                {calendarMonth.toLocaleString("en-US", {
+                  month: "long",
+                  year: "numeric",
+                })}
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  setCalendarMonth(
+                    (previous) =>
+                      new Date(previous.getFullYear(), previous.getMonth() + 1, 1),
+                  )
+                }
+                className="rounded-lg border border-white/20 px-2 py-1 text-slate-100 transition hover:border-violet-300/40"
+              >
+                {">"}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-7 gap-2 text-center">
+            {WEEKDAY_LABELS.map((day) => (
+              <p key={day} className="text-xs font-medium text-slate-300">
+                {day}
+              </p>
+            ))}
+
+            {calendarDays.map((dayItem, index) => {
+              if (!dayItem) {
+                return <div key={`empty-${index}`} />;
+              }
+
+              const isSelected = dayItem.dateKey === selectedDateKey;
+              const dayDate = new Date(`${dayItem.dateKey}T00:00:00`);
+              const hasCompletedEverything = isCompleteDayForDate(dayDate, dayItem.dayProgress);
+
+              return (
+                <button
+                  key={dayItem.dateKey}
+                  type="button"
+                  onClick={() => setSelectedDateKey(dayItem.dateKey)}
+                  className={`rounded-xl border p-2 transition ${
+                    isSelected
+                      ? "border-violet-300/60 bg-violet-400/20"
+                      : "border-white/10 bg-slate-900/50 hover:border-violet-300/30"
+                  }`}
+                >
+                  <p className="text-xs text-slate-200">{dayItem.dayNumber}</p>
+                  <p className="mt-1 text-base">
+                    {dayItem.isFuture ? "â—‹" : hasCompletedEverything ? "ðŸŒ¸" : "ðŸ¥€"}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="sg-card sg-card-secondary rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur-xl sm:p-6">
+          <h2 className="text-lg font-semibold text-white">Selected Date</h2>
+          <p className="mt-1 text-sm text-slate-300">
+            {new Date(`${selectedDateKey}T00:00:00`).toLocaleDateString("en-US", {
+              weekday: "long",
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            })}
+          </p>
+
+          <div className="mt-4 space-y-2">
+            <div className="rounded-xl border border-white/10 bg-slate-900/50 p-3 text-sm">
+              <p className="text-slate-300">Habit Completion</p>
+              <p className="mt-1 font-semibold text-emerald-100">
+                {selectedDayProgress.habits} / {selectedDateTargets.habits}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-slate-900/50 p-3 text-sm">
+              <p className="text-slate-300">Class Completion</p>
+              <p className="mt-1 font-semibold text-emerald-100">
+                {selectedDayProgress.classes} / {selectedDateTargets.classes}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-slate-900/50 p-3 text-sm">
+              <p className="text-slate-300">Journal Writing</p>
+              <p className="mt-1 font-semibold text-emerald-100">
+                {selectedDayProgress.journals} / {selectedDateTargets.journals}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 rounded-xl border border-white/10 bg-slate-900/50 p-3 text-sm">
+            <p className="text-slate-300">Consistency Score</p>
+            <p className="mt-1 font-semibold text-violet-100">
+              {selectedDayConsistency}% ({isCompleteDayForDate(new Date(`${selectedDateKey}T00:00:00`), selectedDayProgress) ? "Complete Day ðŸŒ¸" : "Missed Tasks ðŸ¥€"})
+            </p>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+
+  const renderDiary = () => (
+    <>
+      {renderTopNav()}
+
+      <section className="sg-card sg-card-primary rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur-xl sm:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs text-violet-200">{todayDisplayLabel}</p>
+            <h2 className="mt-1 text-xl font-semibold text-white sm:text-2xl">
+              Journal Library
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate("/dashboard")}
+            className="rounded-xl border border-white/20 bg-slate-900/60 px-3 py-2 text-sm text-slate-100 transition hover:border-violet-300/40"
+          >
+            Back to My Shed
+          </button>
+        </div>
+      </section>
+
+      <section className="sg-card sg-card-secondary rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur-xl sm:p-6">
+        {journalEntries.length === 0 ? (
+          <p className="rounded-xl border border-white/10 bg-slate-900/50 px-3 py-2 text-sm text-slate-300">
+            No entries yet. Save your first reflection from the Journal card.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {journalEntries.map((entry, index) => (
+              <div
+                key={`${entry}-${index}`}
+                className="rounded-xl border border-white/10 bg-slate-900/50 p-3 text-sm text-slate-200"
+              >
+                {entry}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </>
+  );
+
+  const isOnboarding =
+    location.pathname === "/" || location.pathname === "/onboarding";
+
+  return (
+    <main className="flex min-h-screen bg-slate-950 text-slate-100">
+      {/* Collapsible sidebar â€” hidden on onboarding */}
+      {!isOnboarding && renderSidebar()}
+
+      {/* Main content */}
+      <div className="relative flex-1 min-w-0">
+        <div className="relative w-full">
+          <Routes>
+            <Route path="/" element={renderOnboarding()} />
+            <Route path="/onboarding" element={renderOnboarding()} />
+            <Route path="/dashboard" element={renderDashboard()} />
+            <Route path="/signup" element={renderSignup()} />
+            <Route path="/itinerary" element={renderItinerary()} />
+            <Route path="/journey" element={renderJourney()} />
+            <Route path="/garden" element={renderGarden()} />
+            <Route path="/progress" element={renderProgress()} />
+            <Route path="/diary" element={renderDiary()} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
+      </div>
+
+      {gemToast && (
+        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-amber-200/40 bg-amber-300/20 px-5 py-3 text-sm font-semibold text-amber-100 backdrop-blur-md">
+          {gemToast}
+        </div>
+      )}
+    </main>
+  );
+}
+
+export default App;

@@ -1,0 +1,91 @@
+const fs = require('fs');
+let content = fs.readFileSync('src/App.jsx', 'utf8');
+
+// Insert ReferralPage before HousePage
+const MARKER = '\r\n/* ─── HousePage';
+const mi = content.indexOf(MARKER);
+if (mi === -1) { console.error('HousePage marker not found'); process.exit(1); }
+console.log('Inserting ReferralPage at char:', mi);
+
+const REFERRAL = [
+  '',
+  '/* ─── ReferralPage ──────────────────────────────────────────────────────── */',
+  'function ReferralPage() {',
+  '  const navigate = useNavigate();',
+  '  const [copied, setCopied] = useState(false);',
+  '  const REF_CODE = "SHVASA-YOU25";',
+  '  const copy = () => {',
+  '    if (navigator.clipboard) navigator.clipboard.writeText(REF_CODE);',
+  '    setCopied(true);',
+  '    setTimeout(() => setCopied(false), 2000);',
+  '  };',
+  '  const CARD = {background:"rgba(255,255,255,0.92)",border:"1px solid rgba(22,72,64,0.12)"};',
+  '  const REWARDS = [',
+  '    {icon:"\u{1F381}", title:"1 free class",       desc:"For every friend who signs up"},',
+  '    {icon:"\u{1F48E}", title:"50 gem bonus",       desc:"When your friend completes week 1"},',
+  '    {icon:"\u{1F451}", title:"House points",        desc:"+200 pts for House Agni"},',
+  '    {icon:"\u{1FAC0}", title:"Exclusive workshop",  desc:"Unlock after 3 successful referrals"},',
+  '  ];',
+  '  return (',
+  '    <div className="w-full min-h-screen">',
+  '      <div className="px-6 pt-8 pb-0 lg:px-10">',
+  '        <h1 className="text-3xl font-bold mb-1" style={{color:"#0d2a1a"}}>Refer a Friend</h1>',
+  '        <p className="mb-6 text-sm font-medium" style={{color:"#6b8f5a"}}>Share the gift of yoga. Earn rewards on every successful referral.</p>',
+  '        <div className="rounded-3xl p-6 mb-6" style={{...CARD,background:"linear-gradient(135deg,#d4edcb,#a8d89b)"}}>',
+  '          <div className="text-[10px] font-bold uppercase tracking-widest mb-2" style={{color:"#164840"}}>Your referral code</div>',
+  '          <div className="flex items-center gap-3">',
+  '            <div className="flex-1 rounded-xl px-5 py-3 text-xl font-bold tracking-widest" style={{background:"rgba(255,255,255,0.60)",color:"#0d2a1a",letterSpacing:"0.15em"}}>{REF_CODE}</div>',
+  '            <button onClick={copy}',
+  '              className="rounded-xl px-5 py-3 text-sm font-bold transition hover:opacity-90"',
+  '              style={{background:"#164840",color:"#FBF7EF"}}>',
+  '              {copied ? "Copied \u{2713}" : "Copy"}',
+  '            </button>',
+  '          </div>',
+  '          <p className="mt-3 text-xs font-medium" style={{color:"#164840"}}>Share this code with friends. They get \u{20B9}500 off their first month.</p>',
+  '        </div>',
+  '      </div>',
+  '      <div className="px-6 pb-16 lg:px-10">',
+  '        <div className="text-[10px] font-bold uppercase tracking-widest mb-3" style={{color:"#6b8f5a"}}>Your rewards</div>',
+  '        <div className="grid grid-cols-2 gap-4 mb-6">',
+  '          {REWARDS.map(r => (',
+  '            <div key={r.title} className="rounded-2xl p-4" style={CARD}>',
+  '              <div className="text-2xl mb-2">{r.icon}</div>',
+  '              <div className="text-sm font-bold" style={{color:"#0d2a1a"}}>{r.title}</div>',
+  '              <div className="text-[10px] font-medium mt-0.5" style={{color:"#6b8f5a"}}>{r.desc}</div>',
+  '            </div>',
+  '          ))}',
+  '        </div>',
+  '        <div className="rounded-2xl p-5" style={CARD}>',
+  '          <div className="text-[10px] font-bold uppercase tracking-widest mb-3" style={{color:"#6b8f5a"}}>Share via</div>',
+  '          <div className="flex gap-3">',
+  '            {[',
+  '              {label:"WhatsApp", bg:"#25D366", url:`https://wa.me/?text=Join%20Shvasa%20with%20my%20code%20${REF_CODE}`},',
+  '              {label:"Email",    bg:"#164840", url:`mailto:?subject=Join%20Shvasa&body=Use%20my%20code%20${REF_CODE}`},',
+  '            ].map(s => (',
+  '              <a key={s.label} href={s.url} target="_blank" rel="noopener noreferrer"',
+  '                className="flex-1 text-center rounded-xl py-3 text-sm font-bold transition hover:opacity-90"',
+  '                style={{background:s.bg,color:"#fff"}}>',
+  '                {s.label}',
+  '              </a>',
+  '            ))}',
+  '          </div>',
+  '        </div>',
+  '        <div className="mt-5 rounded-2xl p-5" style={CARD}>',
+  '          <div className="text-[10px] font-bold uppercase tracking-widest mb-3" style={{color:"#6b8f5a"}}>Referral history</div>',
+  '          <div className="text-center py-8">',
+  '            <div className="text-3xl mb-2">\u{1F468}\u{200D}\u{1F91D}\u{200D}\u{1F468}</div>',
+  '            <p className="text-sm font-medium" style={{color:"#6b8f5a"}}>No referrals yet. Share your code to get started.</p>',
+  '          </div>',
+  '        </div>',
+  '      </div>',
+  '    </div>',
+  '  );',
+  '}',
+  '',
+].join('\r\n');
+
+const before = content.slice(0, mi);
+const after  = content.slice(mi);
+content = before + '\r\n' + REFERRAL + after;
+fs.writeFileSync('src/App.jsx', content, 'utf8');
+console.log('Done. New length:', content.length);

@@ -1,0 +1,280 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- Central glow / light rays -->
+    <radialGradient id="centerGlow" cx="52%" cy="30%" r="48%">
+      <stop offset="0%"   stop-color="#C8F570" stop-opacity="0.95"/>
+      <stop offset="18%"  stop-color="#7DE87A" stop-opacity="0.90"/>
+      <stop offset="42%"  stop-color="#3DC46A" stop-opacity="0.75"/>
+      <stop offset="70%"  stop-color="#1A8050" stop-opacity="0.50"/>
+      <stop offset="100%" stop-color="#0A3C28" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Sun glow -->
+    <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%"  stop-color="#FFEE88" stop-opacity="1"/>
+      <stop offset="55%" stop-color="#FFD700" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#FFA500" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Ground gradient -->
+    <linearGradient id="groundGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"  stop-color="#1A6B45"/>
+      <stop offset="100%" stop-color="#071A10"/>
+    </linearGradient>
+    <!-- Trunk gradient -->
+    <linearGradient id="trunkGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"  stop-color="#0E5030"/>
+      <stop offset="40%" stop-color="#1E7A4A"/>
+      <stop offset="100%" stop-color="#0E5030"/>
+    </linearGradient>
+    <!-- Leaf shine -->
+    <radialGradient id="leafShine" cx="30%" cy="30%" r="60%">
+      <stop offset="0%"  stop-color="#C8F570" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#3DB85A" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Ray light beams -->
+    <linearGradient id="rayGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"  stop-color="#A8F07A" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#A8F07A" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="blur4">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <filter id="blur8">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <filter id="blur16">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+  </defs>
+
+  <!-- ── Sky / deep background ── -->
+  <rect width="1440" height="900" fill="#0A3C28"/>
+
+  <!-- ── Ambient glow blob (large soft center) ── -->
+  <ellipse cx="730" cy="260" rx="420" ry="360" fill="url(#centerGlow)" filter="url(#blur16)"/>
+
+  <!-- ── Sun (partially behind right tree canopy) ── -->
+  <circle cx="1048" cy="118" r="70" fill="url(#sunGlow)" filter="url(#blur4)"/>
+  <circle cx="1048" cy="118" r="44" fill="#FFEE88"/>
+
+  <!-- ══════════════════════════════════════
+       BACKGROUND TREES (left & right sides)
+  ══════════════════════════════════════ -->
+
+  <!-- Far-left bg tree canopy -->
+  <ellipse cx="60"  cy="220" rx="130" ry="180" fill="#0A3828"/>
+  <ellipse cx="130" cy="160" rx="150" ry="160" fill="#0C4232"/>
+  <ellipse cx="0"   cy="280" rx="110" ry="140" fill="#082E22"/>
+
+  <!-- Near-left bg tree canopy -->
+  <ellipse cx="200" cy="180" rx="160" ry="190" fill="#0D4836"/>
+  <ellipse cx="280" cy="130" rx="130" ry="145" fill="#0F5040"/>
+  <ellipse cx="140" cy="240" rx="120" ry="130" fill="#0A3828"/>
+
+  <!-- Left mid canopy -->
+  <ellipse cx="310" cy="210" rx="110" ry="150" fill="#105A40"/>
+  <ellipse cx="350" cy="160" rx="95"  ry="125" fill="#136846"/>
+  <ellipse cx="265" cy="280" rx="100" ry="110" fill="#0C4434"/>
+
+  <!-- Far-right bg tree canopy -->
+  <ellipse cx="1380" cy="210" rx="130" ry="175" fill="#0A3828"/>
+  <ellipse cx="1310" cy="150" rx="155" ry="165" fill="#0C4232"/>
+  <ellipse cx="1440" cy="275" rx="115" ry="145" fill="#082E22"/>
+
+  <!-- Near-right bg canopy -->
+  <ellipse cx="1240" cy="185" rx="160" ry="190" fill="#0D4836"/>
+  <ellipse cx="1160" cy="135" rx="130" ry="145" fill="#0F5040"/>
+  <ellipse cx="1300" cy="245" rx="120" ry="130" fill="#0A3828"/>
+
+  <!-- Right mid canopy -->
+  <ellipse cx="1130" cy="215" rx="110" ry="155" fill="#105A40"/>
+  <ellipse cx="1090" cy="162" rx="98"  ry="128" fill="#136846"/>
+  <ellipse cx="1175" cy="285" rx="105" ry="115" fill="#0C4434"/>
+
+  <!-- ══════════════════════════════════════
+       LIGHT RAYS (vertical beams)
+  ══════════════════════════════════════ -->
+  <rect x="580" y="0" width="40"  height="620" rx="20" fill="url(#rayGrad)" opacity="0.4"/>
+  <rect x="660" y="0" width="28"  height="700" rx="14" fill="url(#rayGrad)" opacity="0.5"/>
+  <rect x="720" y="0" width="50"  height="680" rx="25" fill="url(#rayGrad)" opacity="0.55"/>
+  <rect x="790" y="0" width="32"  height="640" rx="16" fill="url(#rayGrad)" opacity="0.45"/>
+  <rect x="858" y="0" width="24"  height="590" rx="12" fill="url(#rayGrad)" opacity="0.35"/>
+  <rect x="630" y="0" width="18"  height="550" rx="9"  fill="url(#rayGrad)" opacity="0.30"/>
+
+  <!-- ══════════════════════════════════════
+       TREE TRUNKS (centre cluster)
+  ══════════════════════════════════════ -->
+
+  <!-- Trunk 1 (leftmost centre) -->
+  <rect x="556" y="120" width="52" height="660" rx="8" fill="#175C3A"/>
+  <rect x="568" y="120" width="16" height="660" rx="4" fill="#1E7A4A" opacity="0.5"/>
+
+  <!-- Trunk 2 -->
+  <rect x="638" y="80"  width="46" height="720" rx="7" fill="#1A6844"/>
+  <rect x="649" y="80"  width="14" height="720" rx="3" fill="#24904E" opacity="0.5"/>
+
+  <!-- Trunk 3 (tallest, centre) -->
+  <rect x="706" y="40"  width="58" height="760" rx="9" fill="#1E7A4A"/>
+  <rect x="718" y="40"  width="18" height="760" rx="4" fill="#2A9A56" opacity="0.55"/>
+
+  <!-- Trunk 4 -->
+  <rect x="784" y="70"  width="48" height="730" rx="7" fill="#1A6844"/>
+  <rect x="795" y="70"  width="14" height="730" rx="3" fill="#24904E" opacity="0.45"/>
+
+  <!-- Trunk 5 (rightmost centre) -->
+  <rect x="856" y="110" width="50" height="690" rx="8" fill="#175C3A"/>
+  <rect x="867" y="110" width="15" height="690" rx="4" fill="#1E7A4A" opacity="0.5"/>
+
+  <!-- ══════════════════════════════════════
+       BRANCHES WITH LEAVES
+  ══════════════════════════════════════ -->
+
+  <!-- Branch cluster 1 — upper left of center -->
+  <g transform="translate(630, 220) rotate(-42)">
+    <rect x="-6" y="0" width="12" height="130" rx="6" fill="#175C3A"/>
+    <!-- Leaves -->
+    <ellipse cx="-28" cy="18"  rx="22" ry="14" transform="rotate(-20 -28 18)"  fill="#2DA858"/>
+    <ellipse cx="28"  cy="12"  rx="20" ry="13" transform="rotate(25  28  12)"  fill="#38C066"/>
+    <ellipse cx="-18" cy="48"  rx="18" ry="11" transform="rotate(-15 -18 48)"  fill="#2DA858"/>
+    <ellipse cx="24"  cy="42"  rx="19" ry="12" transform="rotate(20  24  42)"  fill="#38C066"/>
+    <ellipse cx="-8"  cy="78"  rx="17" ry="10" transform="rotate(-10 -8  78)"  fill="#329A55"/>
+    <ellipse cx="20"  cy="72"  rx="16" ry="10" transform="rotate(18  20  72)"  fill="#3DB860"/>
+    <ellipse cx="-22" cy="102" rx="15" ry="9"  transform="rotate(-22 -22 102)" fill="#2DA858"/>
+    <ellipse cx="18"  cy="98"  rx="15" ry="9"  transform="rotate(22  18  98)"  fill="#38C066"/>
+    <ellipse cx="0"   cy="128" rx="14" ry="9"  transform="rotate(5   0   128)" fill="#329A55"/>
+  </g>
+
+  <!-- Branch cluster 2 — upper right of center -->
+  <g transform="translate(810, 200) rotate(38)">
+    <rect x="-6" y="0" width="12" height="120" rx="6" fill="#175C3A"/>
+    <ellipse cx="30"  cy="15"  rx="22" ry="14" transform="rotate(18  30  15)"  fill="#38C066"/>
+    <ellipse cx="-28" cy="10"  rx="20" ry="13" transform="rotate(-22 -28 10)"  fill="#2DA858"/>
+    <ellipse cx="22"  cy="44"  rx="19" ry="12" transform="rotate(15  22  44)"  fill="#38C066"/>
+    <ellipse cx="-20" cy="40"  rx="18" ry="11" transform="rotate(-18 -20 40)"  fill="#2DA858"/>
+    <ellipse cx="18"  cy="70"  rx="17" ry="10" transform="rotate(12  18  70)"  fill="#3DB860"/>
+    <ellipse cx="-16" cy="66"  rx="16" ry="10" transform="rotate(-15 -16 66)"  fill="#329A55"/>
+    <ellipse cx="14"  cy="96"  rx="15" ry="9"  transform="rotate(20  14  96)"  fill="#38C066"/>
+    <ellipse cx="-12" cy="92"  rx="15" ry="9"  transform="rotate(-20 -12 92)"  fill="#2DA858"/>
+  </g>
+
+  <!-- Branch cluster 3 — mid left -->
+  <g transform="translate(578, 340) rotate(-36)">
+    <rect x="-5" y="0" width="10" height="110" rx="5" fill="#136040"/>
+    <ellipse cx="-24" cy="16"  rx="20" ry="12" transform="rotate(-18 -24 16)"  fill="#2DA858"/>
+    <ellipse cx="26"  cy="12"  rx="18" ry="11" transform="rotate(22  26  12)"  fill="#38C066"/>
+    <ellipse cx="-18" cy="44"  rx="16" ry="10" transform="rotate(-14 -18 44)"  fill="#2DA858"/>
+    <ellipse cx="20"  cy="40"  rx="16" ry="10" transform="rotate(16  20  40)"  fill="#38C066"/>
+    <ellipse cx="-10" cy="70"  rx="15" ry="9"  transform="rotate(-10 -10 70)"  fill="#329A55"/>
+    <ellipse cx="14"  cy="66"  rx="14" ry="9"  transform="rotate(14  14  66)"  fill="#3DB860"/>
+  </g>
+
+  <!-- Branch cluster 4 — mid right -->
+  <g transform="translate(862, 360) rotate(34)">
+    <rect x="-5" y="0" width="10" height="105" rx="5" fill="#136040"/>
+    <ellipse cx="26"  cy="14"  rx="20" ry="12" transform="rotate(20  26  14)"  fill="#38C066"/>
+    <ellipse cx="-24" cy="10"  rx="18" ry="11" transform="rotate(-20 -24 10)"  fill="#2DA858"/>
+    <ellipse cx="20"  cy="42"  rx="16" ry="10" transform="rotate(14  20  42)"  fill="#38C066"/>
+    <ellipse cx="-16" cy="38"  rx="16" ry="10" transform="rotate(-14 -16 38)"  fill="#2DA858"/>
+    <ellipse cx="12"  cy="68"  rx="15" ry="9"  transform="rotate(12  12  68)"  fill="#3DB860"/>
+    <ellipse cx="-10" cy="64"  rx="14" ry="9"  transform="rotate(-12 -10 64)"  fill="#329A55"/>
+  </g>
+
+  <!-- Branch cluster 5 — lower left diagonal -->
+  <g transform="translate(660, 460) rotate(-48)">
+    <rect x="-5" y="0" width="10" height="95" rx="5" fill="#136040"/>
+    <ellipse cx="-22" cy="14" rx="18" ry="11" transform="rotate(-16 -22 14)" fill="#2DA858"/>
+    <ellipse cx="22"  cy="10" rx="17" ry="10" transform="rotate(18   22  10)" fill="#38C066"/>
+    <ellipse cx="-16" cy="38" rx="15" ry="9"  transform="rotate(-12 -16 38)" fill="#329A55"/>
+    <ellipse cx="16"  cy="34" rx="15" ry="9"  transform="rotate(14   16  34)" fill="#3DB860"/>
+    <ellipse cx="0"   cy="62" rx="14" ry="8"  transform="rotate(5    0   62)" fill="#2DA858"/>
+  </g>
+
+  <!-- Branch cluster 6 — lower right diagonal -->
+  <g transform="translate(780, 480) rotate(46)">
+    <rect x="-5" y="0" width="10" height="90" rx="5" fill="#136040"/>
+    <ellipse cx="22"  cy="12" rx="18" ry="11" transform="rotate(16   22  12)" fill="#38C066"/>
+    <ellipse cx="-20" cy="8"  rx="17" ry="10" transform="rotate(-18 -20  8)"  fill="#2DA858"/>
+    <ellipse cx="16"  cy="36" rx="15" ry="9"  transform="rotate(12   16  36)" fill="#3DB860"/>
+    <ellipse cx="-14" cy="32" rx="15" ry="9"  transform="rotate(-13 -14  32)" fill="#329A55"/>
+  </g>
+
+  <!-- ══════════════════════════════════════
+       DISTANT GROUND HILLS / MIDGROUND
+  ══════════════════════════════════════ -->
+  <!-- Back hill -->
+  <path d="M0,660 C160,600 340,580 520,610 C680,638 820,630 1000,605 C1160,582 1300,592 1440,610 L1440,900 L0,900 Z"
+        fill="#0F4A30"/>
+  <!-- Mid hill -->
+  <path d="M0,700 C120,660 280,648 440,668 C600,690 740,685 900,660 C1060,636 1200,648 1440,665 L1440,900 L0,900 Z"
+        fill="#0C3D26"/>
+
+  <!-- ══════════════════════════════════════
+       GROUND BUMP BUSHES
+  ══════════════════════════════════════ -->
+  <!-- Row of bush bumps along the ground -->
+  <ellipse cx="120"  cy="760" rx="90"  ry="55" fill="#0A3020"/>
+  <ellipse cx="280"  cy="775" rx="75"  ry="45" fill="#091C14"/>
+  <ellipse cx="430"  cy="768" rx="85"  ry="50" fill="#0A3020"/>
+  <ellipse cx="590"  cy="758" rx="80"  ry="48" fill="#091C14"/>
+  <ellipse cx="720"  cy="764" rx="95"  ry="52" fill="#0A3020"/>
+  <ellipse cx="870"  cy="755" rx="82"  ry="50" fill="#091C14"/>
+  <ellipse cx="1020" cy="762" rx="88"  ry="53" fill="#0A3020"/>
+  <ellipse cx="1180" cy="770" rx="78"  ry="46" fill="#091C14"/>
+  <ellipse cx="1340" cy="758" rx="90"  ry="55" fill="#0A3020"/>
+
+  <!-- Dark ground base -->
+  <rect x="0" y="810" width="1440" height="90" fill="#071610"/>
+
+  <!-- ══════════════════════════════════════
+       FOREGROUND LARGE LEAVES (bottom corners)
+  ══════════════════════════════════════ -->
+
+  <!-- Bottom-left leaf 1 (large, angled outward) -->
+  <path d="M-40,900 C20,820 120,750 240,700 C300,680 340,690 360,720 C380,750 360,790 310,810 C250,835 140,855 60,890 Z"
+        fill="#A8E870"/>
+  <line x1="-40" y1="900" x2="360" y2="720" stroke="#7AC450" stroke-width="3" opacity="0.7"/>
+  <!-- Vein details -->
+  <line x1="80"  y1="840" x2="200" y2="760" stroke="#7AC450" stroke-width="1.5" opacity="0.5"/>
+  <line x1="150" y1="815" x2="260" y2="745" stroke="#7AC450" stroke-width="1.5" opacity="0.5"/>
+  <line x1="220" y1="790" x2="310" y2="740" stroke="#7AC450" stroke-width="1.2" opacity="0.4"/>
+  <!-- Shine overlay -->
+  <path d="M-40,900 C20,820 120,750 240,700 C300,680 340,690 360,720 C380,750 360,790 310,810 C250,835 140,855 60,890 Z"
+        fill="url(#leafShine)" opacity="0.4"/>
+
+  <!-- Bottom-left leaf 2 (overlapping, slightly different angle) -->
+  <path d="M-60,900 C-10,840 80,790 190,750 C240,732 280,740 296,768 C310,796 290,828 248,844 C190,865 90,880 20,900 Z"
+        fill="#88D858"/>
+  <line x1="-60" y1="900" x2="296" y2="768" stroke="#60B040" stroke-width="2.5" opacity="0.6"/>
+  <line x1="40"  y1="870" x2="160" y2="800" stroke="#60B040" stroke-width="1.2" opacity="0.4"/>
+  <line x1="100" y1="850" x2="210" y2="785" stroke="#60B040" stroke-width="1.2" opacity="0.4"/>
+
+  <!-- Bottom-right leaf 1 -->
+  <path d="M1480,900 C1420,820 1320,750 1200,700 C1140,680 1100,690 1080,720 C1060,750 1080,790 1130,810 C1190,835 1300,855 1380,890 Z"
+        fill="#A8E870"/>
+  <line x1="1480" y1="900" x2="1080" y2="720" stroke="#7AC450" stroke-width="3" opacity="0.7"/>
+  <line x1="1360" y1="840" x2="1240" y2="760" stroke="#7AC450" stroke-width="1.5" opacity="0.5"/>
+  <line x1="1290" y1="815" x2="1180" y2="745" stroke="#7AC450" stroke-width="1.5" opacity="0.5"/>
+  <line x1="1220" y1="790" x2="1130" y2="740" stroke="#7AC450" stroke-width="1.2" opacity="0.4"/>
+  <path d="M1480,900 C1420,820 1320,750 1200,700 C1140,680 1100,690 1080,720 C1060,750 1080,790 1130,810 C1190,835 1300,855 1380,890 Z"
+        fill="url(#leafShine)" opacity="0.35"/>
+
+  <!-- Bottom-right leaf 2 -->
+  <path d="M1500,900 C1450,840 1360,790 1250,750 C1200,732 1160,740 1144,768 C1130,796 1150,828 1192,844 C1250,865 1350,880 1420,900 Z"
+        fill="#88D858"/>
+  <line x1="1500" y1="900" x2="1144" y2="768" stroke="#60B040" stroke-width="2.5" opacity="0.6"/>
+  <line x1="1400" y1="870" x2="1280" y2="800" stroke="#60B040" stroke-width="1.2" opacity="0.4"/>
+
+  <!-- Small accent leaves bottom centre -->
+  <ellipse cx="680" cy="870" rx="45" ry="22" transform="rotate(-18 680 870)" fill="#5AC860" opacity="0.7"/>
+  <ellipse cx="760" cy="878" rx="38" ry="18" transform="rotate(12  760 878)" fill="#4AB850" opacity="0.65"/>
+  <ellipse cx="830" cy="865" rx="42" ry="20" transform="rotate(-8  830 865)" fill="#5AC860" opacity="0.6"/>
+
+  <!-- ══════════════════════════════════════
+       SUBTLE DARK VIGNETTE OVERLAY
+  ══════════════════════════════════════ -->
+  <radialGradient id="vignette" cx="50%" cy="45%" r="70%">
+    <stop offset="0%"   stop-color="#000000" stop-opacity="0"/>
+    <stop offset="80%"  stop-color="#000000" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0.45"/>
+  </radialGradient>
+  <rect width="1440" height="900" fill="url(#vignette)"/>
+</svg>

@@ -1,0 +1,188 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────
+   Shvasa — Warm Light Forest Palette
+   parchment  : #FBF7EF  ← body background
+   oat        : #F2EEE4  ← tile / inner card
+   deep-forest: #0d2a1a  ← headings
+   forest     : #164840  ← primary accent / CTAs
+   medium     : #2a5a35  ← body text
+   sage       : #6b8f5a  ← muted labels
+   pink       : #FDA4BA  ← brand accent
+   olive      : #87AC52  ← brand accent
+───────────────────────────────────────────────────── */
+
+body {
+  margin: 0;
+  font-family: "Manrope", "Inter", "Segoe UI", sans-serif;
+  background-color: #FBF7EF;
+  background-image: none;
+  min-height: 100vh;
+  color: #0d2a1a;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#root {
+  width: 100%;
+  margin: 0 auto;
+  min-height: 100vh;
+}
+
+.max-w-6xl  { max-width: 1050px !important; }
+.sg-screen  { max-width: 860px !important; }
+
+/* ── Main wrapper: transparent so body bg shows through ── */
+.bg-slate-950 { background: transparent !important; }
+
+/* ── Base card ────────────────────────────────────────── */
+.sg-card {
+  position: relative;
+  background: rgba(255,255,255,0.92);
+  border: 1px solid rgba(22,72,64,0.12);
+  box-shadow: 0 2px 20px rgba(22,72,64,0.08) !important;
+}
+
+/* ── Global text overrides ────────────────────────────── */
+.text-white,
+.text-slate-100,
+.text-slate-200 { color: #0d2a1a !important; }
+
+.text-slate-300,
+.text-slate-400 { color: #6b8f5a !important; }
+
+.text-violet-100,
+.text-violet-200 { color: #2a5a35 !important; }
+
+.text-emerald-100,
+.text-emerald-200 { color: #164840 !important; }
+
+.text-amber-100 { color: #164840 !important; }
+
+/* ── Background overrides ─────────────────────────────── */
+.bg-slate-900\/60,
+.bg-slate-900\/50,
+.bg-slate-900\/70,
+.bg-slate-900\/40 { background-color: rgba(255,255,255,0.70) !important; }
+
+.bg-white\/5   { background-color: rgba(22,72,64,0.05) !important; }
+.bg-white\/10  { background-color: rgba(22,72,64,0.07) !important; }
+
+/* ── Border overrides ─────────────────────────────────── */
+.border-white\/10,
+.border-white\/20 { border-color: rgba(22,72,64,0.15) !important; }
+
+/* ── Tinted fills ─────────────────────────────────────── */
+.bg-violet-400\/20,
+.bg-violet-400\/15,
+.bg-violet-400\/10 { background-color: rgba(22,72,64,0.08) !important; }
+
+.bg-fuchsia-400\/20,
+.bg-fuchsia-400\/10 { background-color: rgba(22,72,64,0.08) !important; }
+
+.bg-emerald-400\/20,
+.bg-emerald-400\/10 { background-color: rgba(22,72,64,0.08) !important; }
+
+.bg-amber-300\/20,
+.bg-amber-300\/10  { background-color: rgba(22,72,64,0.06) !important; }
+
+/* ── Solid accent fills ───────────────────────────────── */
+.bg-violet-400 { background-color: #164840 !important; }
+.bg-fuchsia-400 { background-color: #164840 !important; }
+.bg-emerald-400 { background-color: #164840 !important; }
+.bg-amber-300   { background-color: #87AC52 !important; }
+
+/* ── Selected / active borders ───────────────────────── */
+.border-violet-300\/60,
+.border-violet-300\/40,
+.border-violet-300\/30 { border-color: rgba(22,72,64,0.45) !important; }
+
+.border-emerald-300\/40,
+.border-emerald-300\/25 { border-color: rgba(22,72,64,0.35) !important; }
+
+.border-amber-200\/30,
+.border-amber-200\/40  { border-color: rgba(22,72,64,0.25) !important; }
+
+/* ── CTA gradient buttons → forest green ─────────────── */
+.bg-gradient-to-r,
+.bg-gradient-to-br {
+  background-image: none !important;
+  background-color: #164840 !important;
+  color: #FBF7EF !important;
+}
+
+/* ── Nav ──────────────────────────────────────────────── */
+.sg-glass-nav {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 30;
+  background-color: rgba(255,255,255,0.95) !important;
+  border-color: rgba(22,72,64,0.15) !important;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 2px 16px rgba(22,72,64,0.08) !important;
+}
+
+.sg-nav-text-btn {
+  background: transparent !important;
+  border: none !important;
+  color: #0d2a1a !important;
+  padding: 0 !important;
+  transition: color 0.2s ease;
+}
+.sg-nav-text-btn:hover { color: #164840 !important; }
+
+/* ── Gem / reward pills ───────────────────────────────── */
+.sg-gem-pill {
+  background-color: rgba(22,72,64,0.10) !important;
+  color: #164840 !important;
+  border: 1px solid rgba(22,72,64,0.25) !important;
+}
+.sg-gem-btn {
+  background-color: rgba(22,72,64,0.08) !important;
+  color: #164840 !important;
+  border: 1px solid rgba(22,72,64,0.22) !important;
+  transition: background-color 0.2s ease;
+}
+.sg-gem-btn:hover { background-color: rgba(22,72,64,0.16) !important; }
+
+.sg-gem-btn-complete,
+.sg-gem-pill-complete {
+  background-color: #164840 !important;
+  color: #FBF7EF !important;
+  border: 1px solid #0a3428 !important;
+}
+.sg-gem-btn-complete:hover { background-color: #0a3428 !important; }
+
+.sg-task-pill-complete {
+  background-color: rgba(22,72,64,0.12) !important;
+  color: #164840 !important;
+  border-color: rgba(22,72,64,0.30) !important;
+}
+
+/* ── Surface inset (cards within cards) ───────────────── */
+.sg-card-primary,
+.sg-card-secondary,
+.sg-card-accent,
+.sg-card-blue,
+.sg-card-green,
+.sg-card-coral,
+.sg-card-yellow {
+  background-color: #F2EEE4 !important;
+  border-color: rgba(22,72,64,0.10) !important;
+  box-shadow: none !important;
+}
+
+/* ── Border radius ────────────────────────────────────── */
+.rounded-3xl,
+.rounded-2xl,
+.rounded-xl,
+.rounded-lg { border-radius: 16px !important; }
+
+/* ── Misc ─────────────────────────────────────────────── */
+.bg-emerald-200\/60 { background-color: rgba(135,172,82,0.20) !important; }
+
+.shadow-\[0_0_0_1px_rgba\(196\,181\,253\,0\.2\)\] {
+  box-shadow: 0 0 0 1px rgba(22,72,64,0.15) !important;
+}
